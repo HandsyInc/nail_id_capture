@@ -149,6 +149,7 @@ model Client {
   geometrySnapshots  CanonicalGeometrySnapshot[]
   lockedPredictions  LockedPrediction[]
   validationFeedback ValidationFeedback[]
+  resultLinks        ResultLink[]
 
   @@index([artistId])
 }
@@ -160,10 +161,18 @@ model Client {
 // LockedPrediction keeps pointing at the exact inputs that produced it.
 
 model CanonicalGeometrySnapshot {
-  id                 String                 @id @default(cuid())
-  clientId           String
-  geometryPackageId  String?
-  version            Int
+  id                String  @id @default(cuid())
+  clientId          String
+  geometryPackageId String?
+  /**
+   * The CaptureSession whose images the founder was reviewing when this
+   * snapshot was drafted. Recorded for provenance only — nothing is ever
+   * derived from the session automatically. Nullable because snapshots
+   * predating this column (and founder-entered HGL snapshots with no
+   * capture behind them) legitimately have no session.
+   */
+  captureSessionId  String?
+  version           Int
   isCurrent          Boolean                @default(false)
   status             GeometrySnapshotStatus @default(DRAFT)
   /**
@@ -184,6 +193,7 @@ model CanonicalGeometrySnapshot {
 
   client            Client             @relation(fields: [clientId], references: [id])
   geometryPackage   GeometryPackage?   @relation(fields: [geometryPackageId], references: [id])
+  captureSession    CaptureSession?    @relation(fields: [captureSessionId], references: [id])
   approvedBy        Artist?            @relation(fields: [approvedByArtistId], references: [id])
   lockedPredictions LockedPrediction[]
 
@@ -213,9 +223,35 @@ model LockedPrediction {
   snapshot           CanonicalGeometrySnapshot @relation(fields: [snapshotId], references: [id])
   runBy              Artist?                   @relation(fields: [runByArtistId], references: [id])
   validationFeedback ValidationFeedback[]
+  resultLinks        ResultLink[]
 
   @@index([clientId])
   @@index([snapshotId])
+}
+
+// ── Roadmap Step 2: durable artist-facing result link ───────────────────────
+// The artist's permanent HTTPS view of one locked result: what to try, plus
+// fit instructions. Deliberately a SEPARATE model rather than a column on
+// LockedPrediction, so that row stays strictly write-once — minting, or later
+// revoking, a link never issues an UPDATE against a locked prediction.
+//
+// Distinct from ValidationFeedback: this link is read-only and does not
+// expire or close after use, so the artist keeps their sizes indefinitely.
+// A revoked link stops resolving but is never deleted, preserving the record
+// that it was issued.
+model ResultLink {
+  id                 String    @id @default(cuid())
+  token              String    @unique // "res_<uuid>" public link token
+  clientId           String
+  lockedPredictionId String
+  createdAt          DateTime  @default(now())
+  revokedAt          DateTime?
+
+  client           Client           @relation(fields: [clientId], references: [id])
+  lockedPrediction LockedPrediction @relation(fields: [lockedPredictionId], references: [id])
+
+  @@index([clientId])
+  @@index([lockedPredictionId])
 }
 
 // ── Six-artist validation cohort: quick fit feedback ────────────────────────
@@ -305,8 +341,9 @@ model CaptureSession {
   client           Client            @relation(fields: [clientId], references: [id])
   artist           Artist            @relation(fields: [artistId], references: [id])
   handsyFit        HandsyFit?        @relation(fields: [handsyFitId], references: [id])
-  images           CaptureImage[]
-  geometryPackages GeometryPackage[]
+  images            CaptureImage[]
+  geometryPackages  GeometryPackage[]
+  geometrySnapshots CanonicalGeometrySnapshot[]
 
   parentCaptureSession CaptureSession?  @relation("CaptureSessionRecaptures", fields: [parentCaptureSessionId], references: [id])
   recaptureSessions    CaptureSession[] @relation("CaptureSessionRecaptures")
