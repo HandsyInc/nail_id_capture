@@ -1,0 +1,242 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { getOrCreateArtist } from "@/lib/artist";
+import { prisma } from "@/lib/prisma";
+import { HAND_FINGERS } from "@/lib/canonical-geometry";
+import type { EngineFingerResult } from "@/lib/engine-runner";
+import {
+  getCurrentSnapshot,
+  listLockedPredictions,
+  runEngineForCurrentSnapshot,
+  runAllThreeShapes,
+} from "../geometry/actions";
+import { generateValidationFeedbackLink } from "./feedback-actions";
+
+export default async function LockedPredictionsPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const artist = await getOrCreateArtist();
+
+  const client = await prisma.client.findFirst({
+    where: { id: params.id, artistId: artist.id },
+  });
+  if (!client) notFound();
+
+  const [snapshot, predictions] = await Promise.all([
+    getCurrentSnapshot(client.id),
+    listLockedPredictions(client.id),
+  ]);
+
+  const canRun = snapshot?.status === "APPROVED";
+
+  return (
+    <main style={{ padding: "2rem", maxWidth: 1100 }}>
+      <p>
+        <Link href={`/clients/${client.id}`}>← Back to Client</Link>
+        {" · "}
+        <Link href={`/clients/${client.id}/geometry`}>Geometry Snapshot</Link>
+      </p>
+
+      <h1
+        style={{
+          display: "inline-block",
+          padding: "0.3rem 0.75rem",
+          background: "#111827",
+          color: "white",
+          borderRadius: 6,
+        }}
+      >
+        🔒 Locked HANDSY Prediction
+      </h1>
+      <p style={{ color: "#6b7280", fontSize: "0.9rem", maxWidth: 700 }}>
+        This is separate from the manual Recommendation feature on the client page.
+        Every row below is an immutable output of the frozen engine, run against a
+        specific approved geometry snapshot. Nothing here is ever edited after it is
+        written.
+      </p>
+
+      {!canRun && (
+        <p style={{ color: "#b45309" }}>
+          No approved geometry snapshot yet — approve one on the{" "}
+          <Link href={`/clients/${client.id}/geometry`}>Geometry Snapshot</Link> screen
+          before running the engine.
+        </p>
+      )}
+
+      {canRun && (
+        <form
+          action={async (formData: FormData) => {
+            "use server";
+            const shape = String(formData.get("shape")) as "ALMOND" | "COFFIN" | "STILETTO";
+            await runEngineForCurrentSnapshot(client.id, shape);
+          }}
+          style={{ marginBottom: "1.5rem" }}
+        >
+          <p style={{ fontSize: "0.85rem" }}>
+            Running against snapshot version {snapshot!.version} (approved{" "}
+            {snapshot!.approvedAt?.toLocaleString()})
+          </p>
+          <select name="shape" defaultValue="COFFIN" style={{ marginRight: "0.5rem" }}>
+            <option value="ALMOND">Almond</option>
+            <option value="COFFIN">Coffin</option>
+            <option value="STILETTO">Stiletto</option>
+          </select>
+          <button
+            type="submit"
+            style={{
+              padding: "0.5rem 1rem",
+              background: "#111827",
+              color: "white",
+              borderRadius: 6,
+              border: "none",
+              fontWeight: 600,
+            }}
+          >
+            Run Frozen Engine
+          </button>
+        </form>
+      )}
+
+      {canRun && (
+        <form
+          action={async () => {
+            "use server";
+            await runAllThreeShapes(client.id);
+          }}
+          style={{ marginBottom: "1.5rem" }}
+        >
+          <button
+            type="submit"
+            style={{
+              padding: "0.5rem 1rem",
+              background: "#4c1d95",
+              color: "white",
+              borderRadius: 6,
+              border: "none",
+              fontWeight: 600,
+            }}
+          >
+            Run All Three Shapes (Almond + Coffin + Stiletto)
+          </button>
+        </form>
+      )}
+
+      {predictions.length === 0 && <p>No locked predictions yet.</p>}
+
+      {predictions.map((pred) => {
+        const results = pred.results as unknown as Record<string, EngineFingerResult>;
+        return (
+          <section
+            key={pred.id}
+            style={{
+              border: "1px solid #e5e7eb",
+              borderRadius: 8,
+              padding: "1rem",
+              marginBottom: "1.5rem",
+            }}
+          >
+            <h2 style={{ fontSize: "1.1rem" }}>
+              {pred.shape} — run {pred.runAt.toLocaleString()}
+            </h2>
+            <p style={{ fontSize: "0.8rem", color: "#6b7280", fontFamily: "monospace" }}>
+              {pred.engineIdentifier}
+              <br />
+              SHA-256: {pred.engineFileSha256}
+              <br />
+              snapshot version: {pred.snapshot.version} (approved{" "}
+              {pred.snapshot.approvedAt?.toLocaleString()})
+            </p>
+
+            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.85rem" }}>
+              <thead>
+                <tr>
+                  <th style={cellStyle}>Finger</th>
+                  <th style={cellStyle}>Recommendation</th>
+                  <th style={cellStyle}>Size</th>
+                  <th style={cellStyle}>Reason</th>
+                  <th style={cellStyle}>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HAND_FINGERS.map((hf) => {
+                  const r = results[hf];
+                  if (r?.excluded) {
+                    return (
+                      <tr key={hf} style={{ background: "#fef2f2" }}>
+                        <td style={{ ...cellStyle, fontWeight: 600 }}>{hf.replace("_", " ")}</td>
+                        <td colSpan={4} style={{ ...cellStyle, color: "#991b1b", fontStyle: "italic" }}>
+                          Excluded — finger unavailable (engine not run for this finger)
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return (
+                    <tr key={hf}>
+                      <td style={{ ...cellStyle, fontWeight: 600 }}>{hf.replace("_", " ")}</td>
+                      <td style={cellStyle}>{r?.recommendation ?? "—"}</td>
+                      <td style={cellStyle}>{r?.recommended_size ?? "—"}</td>
+                      <td style={cellStyle}>{r?.reason_code ?? "—"}</td>
+                      <td style={cellStyle}>{detailText(r)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div style={{ marginTop: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid #f1f5f9" }}>
+              {pred.validationFeedback.length === 0 ? (
+                <form action={generateValidationFeedbackLink.bind(null, client.id, pred.id)}>
+                  <button
+                    type="submit"
+                    style={{
+                      padding: "0.4rem 0.8rem",
+                      background: "#0f766e",
+                      color: "white",
+                      borderRadius: 6,
+                      border: "none",
+                      fontWeight: 600,
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    Generate Try These + Feedback Link
+                  </button>
+                </form>
+              ) : (
+                pred.validationFeedback.map((vf) => (
+                  <p key={vf.id} style={{ fontSize: "0.8rem", fontFamily: "monospace" }}>
+                    {vf.status === "SUBMITTED" ? "✅ submitted" : "⏳ pending"} — /try-these/{vf.token}
+                  </p>
+                ))
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </main>
+  );
+}
+
+const cellStyle: React.CSSProperties = {
+  border: "1px solid #e5e7eb",
+  padding: "0.35rem 0.5rem",
+  textAlign: "left",
+};
+
+/**
+ * MEASUREMENT_TIE detail text, spelled out with the two actual tied
+ * candidates when available (tied_candidates is only present on results
+ * produced by the updated engine-runner). Older locked predictions fall
+ * back to the engine's original sentence, since they're immutable and were
+ * saved before this field existed.
+ */
+function detailText(r: EngineFingerResult | undefined): string {
+  if (!r) return "";
+  if (r.reason_code === "MEASUREMENT_TIE" && r.tied_candidates) {
+    const { Natural, Sculpted } = r.tied_candidates;
+    return `Tied: Natural size ${Natural.size} vs Sculpted size ${Sculpted.size} — difference is within measurement repeatability.`;
+  }
+  return r.detail ?? "";
+}

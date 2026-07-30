@@ -68,6 +68,24 @@ const products = await prisma.product.findMany({
       <p>Email: {client.email}</p>
       <p>Status: {client.status}</p>
 
+      <div
+        style={{
+          margin: "1rem 0",
+          padding: "0.75rem 1rem",
+          border: "1px solid #e5e7eb",
+          borderRadius: 8,
+          background: "#f9fafb",
+          color: "#111827",
+        }}
+      >
+        <strong>Founder bridge (Roadmap Step 1):</strong>{" "}
+        <Link href={`/clients/${client.id}/geometry`}>Geometry Snapshot</Link>
+        {" · "}
+        <Link href={`/clients/${client.id}/locked-predictions`}>
+          🔒 Locked HANDSY Predictions
+        </Link>
+      </div>
+
       <form action={startCaptureSession.bind(null, client.id)}>
         <button type="submit">Start Capture Session</button>
       </form>

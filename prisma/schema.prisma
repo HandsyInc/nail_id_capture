@@ -94,6 +94,22 @@ enum RevisionDirection {
   DOWN
 }
 
+enum GeometrySnapshotStatus {
+  DRAFT
+  APPROVED
+}
+
+enum EngineShape {
+  ALMOND
+  COFFIN
+  STILETTO
+}
+
+enum ValidationFeedbackStatus {
+  PENDING
+  SUBMITTED
+}
+
 // ── Models ────────────────────────────────────────────────────────────────────
 
 model Artist {
@@ -107,10 +123,12 @@ model Artist {
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
 
-  clients         Client[]
-  captureSessions CaptureSession[]
-  recommendations Recommendation[]
-  revisions       Revision[]
+  clients                   Client[]
+  captureSessions           CaptureSession[]
+  recommendations           Recommendation[]
+  revisions                 Revision[]
+  approvedGeometrySnapshots CanonicalGeometrySnapshot[]
+  ranLockedPredictions      LockedPrediction[]
 }
 
 model Client {
@@ -124,12 +142,110 @@ model Client {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  artist          Artist           @relation(fields: [artistId], references: [id])
-  handsyFit       HandsyFit?       @relation(fields: [handsyFitId], references: [id])
-  captureSessions CaptureSession[]
-  recommendations Recommendation[]
+  artist             Artist                      @relation(fields: [artistId], references: [id])
+  handsyFit          HandsyFit?                  @relation(fields: [handsyFitId], references: [id])
+  captureSessions    CaptureSession[]
+  recommendations    Recommendation[]
+  geometrySnapshots  CanonicalGeometrySnapshot[]
+  lockedPredictions  LockedPrediction[]
+  validationFeedback ValidationFeedback[]
 
   @@index([artistId])
+}
+
+// ── Roadmap Step 1: founder bridge ──────────────────────────────────────────
+// Trusted HGL / Human Geometry Card values, confirmed by the founder and frozen
+// as an immutable snapshot, feed the unmodified frozen engine. A later edit
+// creates a NEW version rather than mutating an approved snapshot, so any
+// LockedPrediction keeps pointing at the exact inputs that produced it.
+
+model CanonicalGeometrySnapshot {
+  id                 String                 @id @default(cuid())
+  clientId           String
+  geometryPackageId  String?
+  version            Int
+  isCurrent          Boolean                @default(false)
+  status             GeometrySnapshotStatus @default(DRAFT)
+  /**
+   * Always "HGL / founder-confirmed" for this phase — the founder is transcribing
+   * trusted Human Geometry Card values, not producing a new measurement.
+   */
+  source             String                 @default("HGL / founder-confirmed")
+  /**
+   * Keyed HAND_FINGER (e.g. "LEFT_THUMB"), each value:
+   * { L_mm, Wmax_mm, W25, W50, W75, W100, h_c }. Matches GeometryPackage's
+   * existing HAND_FINGER keying convention.
+   */
+  fingerValues       Json
+  approvedAt         DateTime?
+  approvedByArtistId String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  client            Client             @relation(fields: [clientId], references: [id])
+  geometryPackage   GeometryPackage?   @relation(fields: [geometryPackageId], references: [id])
+  approvedBy        Artist?            @relation(fields: [approvedByArtistId], references: [id])
+  lockedPredictions LockedPrediction[]
+
+  @@unique([clientId, version])
+  @@index([clientId, isCurrent])
+}
+
+model LockedPrediction {
+  id               String      @id @default(cuid())
+  clientId         String
+  snapshotId       String
+  shape            EngineShape
+  engineIdentifier String
+  engineFileSha256 String
+  enginePath       String
+  /**
+   * Keyed HAND_FINGER, each value the full predict_finger_shape() output:
+   * { recommendation, recommended_size, reason_code, detail,
+   * natural_pathways, sculpted_pathways }. Captured verbatim from the
+   * frozen engine — never recomputed or edited after write.
+   */
+  results          Json
+  runAt            DateTime    @default(now())
+  runByArtistId    String?
+
+  client             Client                    @relation(fields: [clientId], references: [id])
+  snapshot           CanonicalGeometrySnapshot @relation(fields: [snapshotId], references: [id])
+  runBy              Artist?                   @relation(fields: [runByArtistId], references: [id])
+  validationFeedback ValidationFeedback[]
+
+  @@index([clientId])
+  @@index([snapshotId])
+}
+
+// ── Six-artist validation cohort: quick fit feedback ────────────────────────
+// Deliberately separate from the existing Contract C FitFeedback pilot form —
+// different, lighter vocabulary, one option-set per finger drawn directly
+// from that finger's Try These sheet (not "test both constructions").
+// Tied to an exact LockedPrediction (and transitively its snapshot, shape,
+// engine version/hash) via a real foreign key, never a loose file reference.
+// Public token-gated link; no engine language ever reaches the participant.
+model ValidationFeedback {
+  id                 String                   @id @default(cuid())
+  token              String                   @unique
+  clientId           String
+  lockedPredictionId String
+  status             ValidationFeedbackStatus @default(PENDING)
+  /**
+   * Keyed HAND_FINGER; excluded fingers are simply absent. Each value:
+   * { selectedOption: string, fitResult: string, notes: string | null,
+   * photoKey: string | null }
+   */
+  items              Json?
+  createdAt          DateTime                 @default(now())
+  submittedAt        DateTime?
+  expiresAt          DateTime
+
+  client           Client           @relation(fields: [clientId], references: [id])
+  lockedPrediction LockedPrediction @relation(fields: [lockedPredictionId], references: [id])
+
+  @@index([clientId])
+  @@index([lockedPredictionId])
 }
 
 model HandsyFit {
@@ -159,31 +275,32 @@ model GeometryPackage {
   rawVariables     Json?
   createdAt        DateTime @default(now())
 
-  handsyFit       HandsyFit        @relation(fields: [handsyFitId], references: [id])
-  captureSession  CaptureSession?  @relation(fields: [captureSessionId], references: [id])
-  recommendations Recommendation[]
+  handsyFit         HandsyFit                   @relation(fields: [handsyFitId], references: [id])
+  captureSession    CaptureSession?             @relation(fields: [captureSessionId], references: [id])
+  recommendations   Recommendation[]
+  geometrySnapshots CanonicalGeometrySnapshot[]
 
   @@unique([handsyFitId, version])
   @@index([handsyFitId, isCurrent])
 }
 
 model CaptureSession {
-  id                   String               @id @default(cuid())
-  clientId             String
-  artistId             String
-  handsyFitId          String?
-  type                 CaptureSessionType   @default(INITIAL)
-  status               CaptureSessionStatus @default(PENDING)
-  captureLinkToken     String              @unique
-  captureLinkExpiresAt DateTime
-  submittedAt          DateTime?
-  processedAt          DateTime?
-  recaptureReason   RecaptureReason?
-  recaptureNote     String?
-  recaptureTargets  Json?
+  id                     String               @id @default(cuid())
+  clientId               String
+  artistId               String
+  handsyFitId            String?
+  type                   CaptureSessionType   @default(INITIAL)
+  status                 CaptureSessionStatus @default(PENDING)
+  captureLinkToken       String               @unique
+  captureLinkExpiresAt   DateTime
+  submittedAt            DateTime?
+  processedAt            DateTime?
+  recaptureReason        RecaptureReason?
+  recaptureNote          String?
+  recaptureTargets       Json?
   parentCaptureSessionId String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 
   client           Client            @relation(fields: [clientId], references: [id])
   artist           Artist            @relation(fields: [artistId], references: [id])
@@ -191,27 +308,27 @@ model CaptureSession {
   images           CaptureImage[]
   geometryPackages GeometryPackage[]
 
-  parentCaptureSession  CaptureSession?   @relation("CaptureSessionRecaptures", fields: [parentCaptureSessionId], references: [id])
-  recaptureSessions     CaptureSession[]   @relation("CaptureSessionRecaptures")
+  parentCaptureSession CaptureSession?  @relation("CaptureSessionRecaptures", fields: [parentCaptureSessionId], references: [id])
+  recaptureSessions    CaptureSession[] @relation("CaptureSessionRecaptures")
 
   @@index([clientId])
   @@index([artistId])
 }
 
 model CaptureImage {
-  id             String    @id @default(cuid())
-  sessionId      String
-  imageType      ImageType
-  hand           Hand
-  finger         Finger
-  sequenceNumber Int
-  storageKey     String
-  fileSizeBytes  Int?
-  mimeType       String?
-  capturedAt     DateTime?
-  uploadedAt        DateTime  @default(now())
-  h_matrix          Json?
-  chordMeasurement  Json?     // D4.7 fallback: SAM2_FOUNDER_CLICK_CHORD result when no GeometryPackage exists
+  id               String    @id @default(cuid())
+  sessionId        String
+  imageType        ImageType
+  hand             Hand
+  finger           Finger
+  sequenceNumber   Int
+  storageKey       String
+  fileSizeBytes    Int?
+  mimeType         String?
+  capturedAt       DateTime?
+  uploadedAt       DateTime  @default(now())
+  h_matrix         Json?
+  chordMeasurement Json? // D4.7 fallback: SAM2_FOUNDER_CLICK_CHORD result when no GeometryPackage exists
 
   session CaptureSession @relation(fields: [sessionId], references: [id])
 
@@ -250,10 +367,10 @@ model Recommendation {
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
 
-  artist          Artist          @relation(fields: [artistId], references: [id])
-  client          Client          @relation(fields: [clientId], references: [id])
+  artist          Artist           @relation(fields: [artistId], references: [id])
+  client          Client           @relation(fields: [clientId], references: [id])
   handsyFit       HandsyFit?       @relation(fields: [handsyFitId], references: [id])
-  product         Product         @relation(fields: [productId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
   geometryPackage GeometryPackage? @relation(fields: [geometryPackageId], references: [id])
   fitNotes        FitNote[]
   revisions       Revision[]
@@ -290,4 +407,26 @@ model Revision {
   artist         Artist         @relation(fields: [artistId], references: [id])
 
   @@index([recommendationId])
+}
+
+// ── Pilot v0: blind fit-feedback second link ────────────────────────────────
+// Isolated, additive model (no relations into existing models). Collects a
+// participant's own per-finger, per-construction choice BLIND to the engine.
+// `lockedRunRef` binds the submission to the locked prediction for the join;
+// it is metadata only and is never rendered on the public /fit/[token] page.
+model FitFeedback {
+  id               String    @id @default(cuid())
+  token            String    @unique // "fit_<uuid>" public link token (NOT a session id)
+  clientId         String? // app Client.id (plain field; no relation, keeps this additive)
+  participantLabel String // e.g. "LILY"
+  shape            String // Almond | Coffin | Stiletto
+  lockedRunRef     Json? // { file, sha256 } — join metadata; never shown to the participant
+  status           String    @default("PENDING") // PENDING | SUBMITTED
+  collectedBlind   Boolean   @default(true)
+  items            Json? // ten-finger Contract C array
+  createdAt        DateTime  @default(now())
+  submittedAt      DateTime?
+  expiresAt        DateTime
+
+  @@index([clientId])
 }

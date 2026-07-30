@@ -72,6 +72,21 @@ export default async function CaptureViewerPage({
           >
             Measure W(z) →
           </Link>
+          <Link
+            href={`/clients/${session.client.id}/geometry?sessionId=${session.id}`}
+            style={{
+              display: "inline-block",
+              padding: "0.5rem 1rem",
+              background: "#4c1d95",
+              color: "white",
+              borderRadius: "6px",
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: "0.875rem",
+            }}
+          >
+            Prepare Geometry →
+          </Link>
         </div>
       )}
 
