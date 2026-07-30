@@ -69,7 +69,7 @@ export async function listLockedPredictions(clientId: string) {
   return prisma.lockedPrediction.findMany({
     where: { clientId },
     orderBy: { runAt: "desc" },
-    include: { snapshot: true, validationFeedback: true },
+    include: { snapshot: true, validationFeedback: true, resultLinks: true },
   });
 }
 
@@ -115,6 +115,9 @@ export async function createAndPrefillDraft(clientId: string, sessionId?: string
     data: {
       clientId: client.id,
       geometryPackageId: source?.geometryPackage?.id ?? null,
+      // Provenance only — records which capture the founder was reviewing.
+      // Nothing is ever derived from the session automatically.
+      captureSessionId: source?.session?.id ?? null,
       version: 1,
       isCurrent: true,
       status: "DRAFT",
@@ -274,6 +277,7 @@ export async function startNewDraftVersion(clientId: string) {
       data: {
         clientId: client.id,
         geometryPackageId: current.geometryPackageId,
+        captureSessionId: current.captureSessionId,
         version: current.version + 1,
         isCurrent: true,
         status: "DRAFT",

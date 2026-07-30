@@ -1,4 +1,5 @@
 import { spawn } from "child_process";
+import { existsSync } from "fs";
 import path from "path";
 
 /**
@@ -9,6 +10,26 @@ const DEFAULT_ENGINE_PATH =
   "/Users/staceywelton/Desktop/Engine Beta v1.0 - Frozen Prospective Pipeline/engine_beta_v1_decision_spec.py";
 
 const RUNNER_SCRIPT_PATH = path.join(process.cwd(), "engine-runner", "run_engine.py");
+
+export function enginePath(): string {
+  return process.env.ENGINE_SCRIPT_PATH ?? DEFAULT_ENGINE_PATH;
+}
+
+/**
+ * Whether this process can actually run the frozen engine.
+ *
+ * For beta the engine stays LOCAL-ONLY: the frozen .py lives outside the
+ * repo and is invoked through python3, neither of which exists on Vercel's
+ * Node runtime. Rather than let a deployed instance offer a button that
+ * always 500s, callers gate on this — the deployed app reads and serves
+ * locked predictions, and only a founder's local instance creates them.
+ *
+ * Deliberately a filesystem check, not an env flag, so it cannot be turned
+ * on somewhere the engine is not genuinely present.
+ */
+export function isEngineRunAvailable(): boolean {
+  return existsSync(RUNNER_SCRIPT_PATH) && existsSync(enginePath());
+}
 
 export type EngineFingerValues = {
   L_mm: number;
@@ -78,11 +99,16 @@ export async function runFrozenEngine(
    * run_engine.py for why this matters — LMM_FLAG propagation). */
   canonicalKeys?: Record<string, string>
 ): Promise<EngineRunResult> {
-  const enginePath = process.env.ENGINE_SCRIPT_PATH ?? DEFAULT_ENGINE_PATH;
+  if (!isEngineRunAvailable()) {
+    throw new Error(
+      "Frozen engine is not available in this environment. Engine runs are local-only " +
+        "for beta — run them from a founder machine where the frozen engine file is present."
+    );
+  }
 
   const payload = JSON.stringify({
     participantKey,
-    enginePath,
+    enginePath: enginePath(),
     shape,
     fingerValues,
     excludedFingers,

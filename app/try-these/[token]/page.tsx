@@ -13,15 +13,27 @@ export default async function TryTheseFeedbackPage({
 }) {
   const feedback = await prisma.validationFeedback.findUnique({
     where: { token: params.token },
-    include: { client: true, lockedPrediction: true },
+    include: {
+      client: true,
+      lockedPrediction: { include: { resultLinks: { where: { revokedAt: null } } } },
+    },
   });
   if (!feedback) notFound();
 
   if (feedback.status === "SUBMITTED") {
+    // Hand the artist back their durable result link rather than dead-ending —
+    // submitting feedback must not cost them access to their own sizes.
+    const resultLink = feedback.lockedPrediction.resultLinks[0];
     return (
       <main style={{ padding: "1.5rem", maxWidth: 480, margin: "0 auto" }}>
         <h1>Thank you</h1>
-        <p>Your feedback has been recorded. You can close this page.</p>
+        <p>Your feedback has been recorded.</p>
+        {resultLink && (
+          <p>
+            Your fitting list is still available any time at{" "}
+            <a href={`/r/${resultLink.token}`}>this link</a>.
+          </p>
+        )}
       </main>
     );
   }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
 import { HAND_FINGERS } from "@/lib/canonical-geometry";
-import type { EngineFingerResult } from "@/lib/engine-runner";
+import { isEngineRunAvailable, type EngineFingerResult } from "@/lib/engine-runner";
 import {
   getCurrentSnapshot,
   listLockedPredictions,
@@ -12,6 +12,7 @@ import {
   runAllThreeShapes,
 } from "../geometry/actions";
 import { generateValidationFeedbackLink } from "./feedback-actions";
+import { generateResultLink } from "./result-actions";
 
 export default async function LockedPredictionsPage({
   params,
@@ -30,7 +31,12 @@ export default async function LockedPredictionsPage({
     listLockedPredictions(client.id),
   ]);
 
-  const canRun = snapshot?.status === "APPROVED";
+  // Two independent gates. Approval is the architectural rule (never run the
+  // engine from unapproved geometry); availability is an environment fact
+  // (the frozen engine is local-only for beta and absent on Vercel).
+  const isApproved = snapshot?.status === "APPROVED";
+  const engineAvailable = isEngineRunAvailable();
+  const canRun = isApproved && engineAvailable;
 
   return (
     <main style={{ padding: "2rem", maxWidth: 1100 }}>
@@ -58,11 +64,20 @@ export default async function LockedPredictionsPage({
         written.
       </p>
 
-      {!canRun && (
+      {!isApproved && (
         <p style={{ color: "#b45309" }}>
           No approved geometry snapshot yet — approve one on the{" "}
           <Link href={`/clients/${client.id}/geometry`}>Geometry Snapshot</Link> screen
           before running the engine.
+        </p>
+      )}
+
+      {isApproved && !engineAvailable && (
+        <p style={{ color: "#b45309" }}>
+          The frozen engine isn&apos;t available in this environment. Engine runs are
+          local-only for beta — run them from a founder machine that has the frozen
+          engine file. Locked predictions already created are shown below and remain
+          fully readable and shareable from here.
         </p>
       )}
 
@@ -187,6 +202,37 @@ export default async function LockedPredictionsPage({
             </table>
 
             <div style={{ marginTop: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid #f1f5f9" }}>
+              {(() => {
+                const live = pred.resultLinks.find((l) => !l.revokedAt);
+                if (!live) {
+                  return (
+                    <form action={generateResultLink.bind(null, client.id, pred.id)}>
+                      <button
+                        type="submit"
+                        style={{
+                          padding: "0.4rem 0.8rem",
+                          background: "#1d4ed8",
+                          color: "white",
+                          borderRadius: 6,
+                          border: "none",
+                          fontWeight: 600,
+                          fontSize: "0.8rem",
+                        }}
+                      >
+                        Generate Artist Result Link
+                      </button>
+                    </form>
+                  );
+                }
+                return (
+                  <p style={{ fontSize: "0.8rem", fontFamily: "monospace", margin: "0 0 0.5rem" }}>
+                    🔗 result link — /r/{live.token}
+                  </p>
+                );
+              })()}
+            </div>
+
+            <div style={{ marginTop: "0.5rem" }}>
               {pred.validationFeedback.length === 0 ? (
                 <form action={generateValidationFeedbackLink.bind(null, client.id, pred.id)}>
                   <button

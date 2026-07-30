@@ -107,6 +107,36 @@ export function buildTryTheseSheet(
   };
 }
 
+/**
+ * Participant-facing fit instructions shown on the durable result page.
+ * Deliberately plain and physical — how to try the listed options and what
+ * to look for. Contains no engine vocabulary (no reason codes, margins,
+ * bands, or "HANDSY chose this"), and never references measurements, the
+ * geometry snapshot, or any founder tooling.
+ */
+export const FIT_INSTRUCTIONS: { heading: string; body: string }[] = [
+  {
+    heading: "Start with bare, clean nails",
+    body: "Try these on natural nails with no product on them. Anything already on the nail changes how a size sits.",
+  },
+  {
+    heading: "Work one finger at a time",
+    body: "Find the finger in the list below and try the option shown for it. The list is per finger — sizes are not the same across a hand, and the two hands are listed separately.",
+  },
+  {
+    heading: "Check the sidewalls, not just the width",
+    body: "Rest the size on the nail without glue. It should meet both sidewalls without pressing into the skin and without leaving a visible gap on either side.",
+  },
+  {
+    heading: "Where a finger lists two options",
+    body: "Try both, one on each hand where you can, and keep whichever sits flatter against the nail. Either is a reasonable choice — that is why both are listed.",
+  },
+  {
+    heading: "If nothing on the list fits",
+    body: "Don't force a size or file it down to fit. Note it and mention it in your feedback — that is useful information, not a failed fitting.",
+  },
+];
+
 function fingerRow(f: TryTheseFinger): string {
   const short = f.label.split(" ")[1]; // "Left Thumb" -> "Thumb"
   switch (f.status.kind) {
