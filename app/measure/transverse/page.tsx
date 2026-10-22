@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getOrCreateArtist } from '@/lib/artist';
+import { readAcceptedMeasurements, readUnusableMarks } from '@/lib/measure/unusable-server';
 import { TransverseWorkspace } from '@/components/measure/TransverseWorkspace';
 
 /**
@@ -68,11 +69,21 @@ export default async function TransverseMeasurePage({
     };
   });
 
+  // Marks already made for this stage, so a reload shows them rather than
+  // inviting the founder to mark the same image twice.
+  const initialUnusable = await readUnusableMarks(session.id, 'transverse');
+  // Already-accepted measurements, so a reload does not make measured
+  // fingers look unmeasured. Read-only — nothing is re-measured.
+  const initialAccepted = await readAcceptedMeasurements(session.id, 'transverse');
+
   return (
     <TransverseWorkspace
       sessionId={session.id}
+      clientId={session.client.id}
       clientName={session.client.name}
       images={images}
+      initialUnusable={initialUnusable}
+      initialAccepted={initialAccepted}
     />
   );
 }

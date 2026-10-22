@@ -6,6 +6,11 @@ import {
   type ComputerProposal,
   buildPointProvenance,
 } from '@/lib/measure/provenance';
+import {
+  displayRotationFor,
+  labelAnchor,
+  toImagePoint,
+} from '@/lib/measure/image-orientation';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -412,6 +417,40 @@ function computeBlurScore(canvas: HTMLCanvasElement, p1: Point, p2: Point): numb
 
 const COL_CHORD   = '#60a5fa';   // blue   — chord line, P1, P2
 const COL_APEX    = '#34d399';   // green  — accepted apex
+/**
+ * Transverse captures are shot with the phone rotated 180°, so the stored
+ * bytes are upside down. The capture-review grid already uprighted them for
+ * display; this workspace did not, which is why the same image appeared one
+ * way up in review and the other way up here.
+ *
+ * Derived from the shared helper rather than hard-coded, so review and
+ * measurement cannot drift apart again. /measure/transverse only ever loads
+ * imageType TRANSVERSE (see app/measure/transverse/page.tsx).
+ */
+const DISPLAY_ROTATION = displayRotationFor('TRANSVERSE');
+
+/**
+ * Pointer position → ORIGINAL image pixel coordinates.
+ *
+ * A 180° CSS rotation leaves the element's bounding box unchanged, so the
+ * client→canvas scale factors are the same as before; what flips is the
+ * direction. Converting here, at the single point of input, means P1/P2/apex
+ * and everything persisted from them stay in the original coordinate space
+ * that the homography, chord calibration, and stored geometry all use.
+ */
+function pointerToImagePoint(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+): Point {
+  const rect = canvas.getBoundingClientRect();
+  const displayPoint = {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height),
+  };
+  return toImagePoint(displayPoint, canvas.width, canvas.height, DISPLAY_ROTATION);
+}
+
 const COL_SUGGEST = '#fbbf24';   // amber  — auto-suggested, unconfirmed
 const COL_GHOST   = '#6b7280';   // slate  — low-conf rejected proposal (ghost)
 const COL_SAGITTA = '#f59e0b';   // orange — sagitta construction line
@@ -423,11 +462,41 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
   const c = ctx;
   canvas.width  = img.naturalWidth;
   canvas.height = img.naturalHeight;
+  // The backing store stays in ORIGINAL, as-captured pixel space — the image
+  // is drawn unrotated and every overlay below is positioned in those same
+  // coordinates. Uprighting happens as a CSS transform on the <canvas>
+  // element (see DISPLAY_ROTATION at the render site), which leaves
+  // getImageData(), detectApex(), computeBlurScore() and every persisted
+  // coordinate untouched.
   c.drawImage(img, 0, 0);
 
   const R  = Math.max(8,  Math.round(img.naturalWidth * 0.006));
   const LW = Math.max(3,  Math.round(img.naturalWidth * 0.003));
   const F  = Math.max(22, Math.round(img.naturalWidth * 0.018));
+
+  /**
+   * Draw a marker label so it reads upright once the canvas element is
+   * CSS-rotated.
+   *
+   * Dots and lines are symmetric under rotation, but glyphs are not — drawn
+   * normally they would appear upside down. Counter-rotating by π about the
+   * anchor cancels the element transform. The anchor is offset in −x/−y
+   * because canvas +x maps to screen −x under the same rotation, so the
+   * label still sits to the lower-right of its dot on screen, exactly where
+   * it did before.
+   */
+  function markerLabel(text: string, p: Point, gapPx: number, color: string) {
+    const anchor = labelAnchor(p.x, p.y, gapPx, F * 0.35, DISPLAY_ROTATION);
+    c.save();
+    c.translate(anchor.x, anchor.y);
+    if (DISPLAY_ROTATION !== 0) c.rotate(Math.PI);
+    c.font        = `bold ${F}px system-ui`;
+    c.fillStyle   = color;
+    c.globalAlpha = 0.9;
+    c.fillText(text, 0, 0);
+    c.restore();
+    c.globalAlpha = 1;
+  }
 
   /** Solid filled dot with white border. */
   function solidDot(p: Point, color: string, label?: string) {
@@ -440,13 +509,7 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
     c.strokeStyle = '#fff';
     c.lineWidth   = 2;
     c.stroke();
-    if (label) {
-      c.font      = `bold ${F}px system-ui`;
-      c.fillStyle = '#fff';
-      c.globalAlpha = 0.9;
-      c.fillText(label, p.x + R + 6, p.y + F * 0.35);
-      c.globalAlpha = 1;
-    }
+    if (label) markerLabel(label, p, R + 6, '#fff');
   }
 
   /** Dashed ring — "proposed but not confirmed". */
@@ -467,13 +530,7 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
     c.globalAlpha = 0.7;
     c.fill();
     c.globalAlpha = 1;
-    if (label) {
-      c.font      = `bold ${F}px system-ui`;
-      c.fillStyle = color;
-      c.globalAlpha = 0.9;
-      c.fillText(label, p.x + R * 1.8, p.y + F * 0.35);
-      c.globalAlpha = 1;
-    }
+    if (label) markerLabel(label, p, R * 1.8, color);
   }
 
   function line(a: Point, b: Point, color: string, dashed = false, alpha = 0.8) {
@@ -639,22 +696,14 @@ export function TransverseCanvas({
     if (accepting || phase.step === 'done') return;
     // In apex_auto: any canvas click = override the apex with the clicked point
     if (phase.step === 'apex_auto') {
-      const canvas = e.currentTarget, rect = canvas.getBoundingClientRect();
-      const pt: Point = {
-        x: (e.clientX - rect.left) * (canvas.width  / rect.width),
-        y: (e.clientY - rect.top)  * (canvas.height / rect.height),
-      };
+      const pt: Point = pointerToImagePoint(e.currentTarget, e.clientX, e.clientY);
       // Founder clicked to override — proposal not accepted
       const result = buildResult(phase.p1, phase.p2, pt, widthMm, phase.candidate, false, phase.blurScore, attemptCountRef.current);
       setPhase({ step: 'done', result });
       return;
     }
 
-    const canvas = e.currentTarget, rect = canvas.getBoundingClientRect();
-    const pt: Point = {
-      x: (e.clientX - rect.left) * (canvas.width  / rect.width),
-      y: (e.clientY - rect.top)  * (canvas.height / rect.height),
-    };
+    const pt: Point = pointerToImagePoint(e.currentTarget, e.clientX, e.clientY);
 
     if (phase.step === 'idle') {
       attemptCountRef.current += 1;
@@ -784,6 +833,9 @@ export function TransverseCanvas({
             borderRadius: '6px',
             userSelect: 'none',
             cursor,
+            // Display-only uprighting, matching the capture-review grid.
+            // The backing store stays in original pixel space — see redraw().
+            transform: DISPLAY_ROTATION === 0 ? undefined : `rotate(${DISPLAY_ROTATION}deg)`,
           }}
         />
       </div>

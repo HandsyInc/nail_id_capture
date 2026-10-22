@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
+import { displayTransformFor } from "@/lib/measure/image-orientation";
 
 export default async function CaptureViewerPage({
   params,
@@ -56,6 +57,36 @@ export default async function CaptureViewerPage({
             }}
           >
             Measure Chord Width →
+          </Link>
+          <Link
+            href={`/measure/transverse?sessionId=${session.id}`}
+            style={{
+              display: "inline-block",
+              padding: "0.5rem 1rem",
+              background: "#0d9488",
+              color: "white",
+              borderRadius: "6px",
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: "0.875rem",
+            }}
+          >
+            Measure Transverse IC →
+          </Link>
+          <Link
+            href={`/measure/longitudinal?sessionId=${session.id}`}
+            style={{
+              display: "inline-block",
+              padding: "0.5rem 1rem",
+              background: "#0891b2",
+              color: "white",
+              borderRadius: "6px",
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: "0.875rem",
+            }}
+          >
+            Measure Longitudinal →
           </Link>
           <Link
             href={`/measure/wz?sessionId=${session.id}`}
@@ -121,11 +152,11 @@ export default async function CaptureViewerPage({
                     style={{
                       width: "100%",
                       borderRadius: "6px",
-                      transform:
-                        image.imageType === "TRANSVERSE" ||
-                        image.imageType === "LONGITUDINAL"
-                          ? "rotate(180deg)"
-                          : undefined,
+                      // Shared with the measurement workspaces so review and
+                      // /measure/* can never disagree about which way up a
+                      // capture is. Behaviour is unchanged from the inline
+                      // ternary this replaces.
+                      transform: displayTransformFor(image.imageType),
                     }}
                   />
 

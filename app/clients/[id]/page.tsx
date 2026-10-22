@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 
 import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
+import { publicUrl } from "@/lib/public-url";
+import { UNUSABLE_REASON_LABELS } from "@/lib/measure/unusable";
+import { readRecaptureTargetsFromUnusable } from "@/lib/measure/unusable-server";
+import { PublicLinkBlock } from "@/components/PublicLinkBlock";
 
 import { RecommendationForm } from "./RecommendationForm";
 import {
@@ -10,6 +14,20 @@ import {
   startCaptureSession,
   startRecaptureSession,
 } from "./actions";
+
+/**
+ * Absolute capture URL when a public origin is configured, otherwise the
+ * relative path.
+ *
+ * The fallback is deliberately the old behaviour rather than an error: a
+ * missing NEXT_PUBLIC_APP_URL must not stop a founder opening the capture
+ * flow on their own machine. The copyable link above the button states the
+ * misconfiguration plainly, so the full URL is never silently wrong.
+ */
+function captureHref(token: string): string {
+  const link = publicUrl(`/capture-v2?token=${token}`);
+  return link.ok ? link.url : `/capture-v2?token=${token}`;
+}
 
 export default async function ClientPage({
   params,
@@ -47,6 +65,17 @@ export default async function ClientPage({
   if (!client) {
     notFound();
   }
+
+  // Unusable marks made during measurement, collapsed into recapture targets.
+  // Scoped to the submitted INITIAL session — the one the measurements ran
+  // against. Empty for every client with none, so this stays invisible
+  // unless something was actually marked.
+  const measuredSession = client.captureSessions.find(
+    (s: any) => s.type === "INITIAL" && s.status === "SUBMITTED",
+  );
+  const unusableTargets = measuredSession
+    ? await readRecaptureTargetsFromUnusable(measuredSession.id)
+    : [];
 const products = await prisma.product.findMany({
   where: {
     isActive: true,
@@ -84,6 +113,8 @@ const products = await prisma.product.findMany({
         <Link href={`/clients/${client.id}/locked-predictions`}>
           🔒 Locked HANDSY Predictions
         </Link>
+        {" · "}
+        <Link href={`/clients/${client.id}/feedback`}>Try These — Feedback</Link>
       </div>
 
       <form action={startCaptureSession.bind(null, client.id)}>
@@ -105,8 +136,30 @@ const products = await prisma.product.findMany({
 
     {session.captureLinkToken ? (
       <div>
+        {/*
+          The participant-facing capture link, as a complete public URL.
+
+          It used to be rendered only as the relative href below, which the
+          browser resolves against whatever origin the DASHBOARD is open on.
+          The founder dashboard runs locally (engine runs are local-only), so
+          that produced http://localhost:3000/capture-v2?token=… — a link no
+          participant can open, requiring the host to be swapped by hand every
+          time. The origin now comes from NEXT_PUBLIC_APP_URL instead of from
+          the current page. Display only: the token is untouched.
+        */}
+        <div style={{ marginTop: "0.5rem", marginBottom: "0.75rem" }}>
+          <PublicLinkBlock
+            path={`/capture-v2?token=${session.captureLinkToken}`}
+            label="📱 Capture link — send this to the participant"
+            tone="dark"
+          />
+        </div>
+
         <a
-  href={`/capture-v2?token=${session.captureLinkToken}`}
+  // Same absolute URL as above when configured, so this button and the
+  // copyable link can never point at different hosts. Falls back to the
+  // relative path only when no public origin is set.
+  href={captureHref(session.captureLinkToken)}
   target="_blank"
   rel="noreferrer"
   style={{
@@ -160,6 +213,56 @@ const products = await prisma.product.findMany({
   )}
   <section style={{ marginTop: "2rem" }}>
   <h2>Request Recapture</h2>
+
+  {/*
+    Fingers marked unusable during measurement, with the exact replacement
+    views their stages need. Read-only: this lists what to ask for, it does
+    not request anything — the founder still fills in the form below.
+
+    Deliberately not auto-submitted. Requesting a recapture creates a real
+    session and a link a participant will act on; that stays a deliberate
+    press, not a side effect of a measurement-time click.
+  */}
+  {unusableTargets.length > 0 && (
+    <div
+      style={{
+        margin: "0.75rem 0 1rem",
+        padding: "0.75rem 1rem",
+        border: "1px solid #b45309",
+        background: "#2b1a02",
+        borderRadius: 8,
+      }}
+    >
+      <div style={{ color: "#fbbf24", fontWeight: 600, fontSize: "0.9rem" }}>
+        {unusableTargets.length} finger{unusableTargets.length === 1 ? "" : "s"} marked unusable
+        during measurement
+      </div>
+      <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.1rem", fontSize: "0.85rem" }}>
+        {unusableTargets.map((t) => (
+          <li key={`${t.hand}_${t.finger}`} style={{ marginBottom: "0.25rem" }}>
+            <strong>
+              {t.hand} {t.finger}
+            </strong>{" "}
+            — needs {t.views.join(", ")}
+            <span style={{ color: "#9ca3af" }}>
+              {" "}
+              ({t.reasons
+                .map(
+                  (r) =>
+                    `${r.stage}: ${UNUSABLE_REASON_LABELS[r.reason]}${r.note ? ` — ${r.note}` : ""}`,
+                )
+                .join("; ")}
+              )
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div style={{ marginTop: "0.5rem", color: "#9ca3af", fontSize: "0.78rem" }}>
+        No measurements were recorded for these. Use the form below to request replacements —
+        the capture flow currently reshoots the full sequence, so one request covers them all.
+      </div>
+    </div>
+  )}
 
   {client.captureSessions.filter(
   (session: any) => session.type === "INITIAL" && session.status === "SUBMITTED"

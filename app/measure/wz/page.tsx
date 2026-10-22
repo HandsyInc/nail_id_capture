@@ -40,6 +40,7 @@ export default async function WzMeasurePage({
   return (
     <WzSessionWorkspace
       sessionId={session.id}
+      clientId={session.client.id}
       clientName={session.client.name}
       images={images}
     />

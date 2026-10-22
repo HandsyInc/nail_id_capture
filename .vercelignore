@@ -1,0 +1,11 @@
+node_modules
+.next
+nail-measure-service
+validation
+.env
+.env.local
+.env*.local
+keys
+.claude
+uploads
+scripts

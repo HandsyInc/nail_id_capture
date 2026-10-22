@@ -165,6 +165,12 @@ type Props = {
    * callers that have not yet wired the 14-shot sequencer continue to work.
    */
   shotSpec: ShotSpec;
+  /**
+   * Opt-in flag (threaded from the `?debug=1` URL query param) that reveals
+   * the dev-only detector readouts (DebugPanel, CardOverlay's DetectionReadout).
+   * Defaults to false so participants never see raw detector metrics.
+   */
+  debug?: boolean;
 };
 
 /**
@@ -193,7 +199,7 @@ type Props = {
  * same shape of object whether the photo came from the v1 file picker or the
  * v2 live capture.
  */
-export default function LiveCaptureView({ onPhotoTaken, shotSpec }: Props) {
+export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   // requestedConstraints stays in a ref (not state) because we only need it
@@ -344,8 +350,13 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec }: Props) {
     // and surface it in diagnostics.
     // Facing mode is derived from shotSpec every time startCamera runs —
     // no user-facing toggle, no persistent state.
+    // Transverse and longitudinal both use the front camera: transverse for
+    // the front-profile framing, longitudinal so the participant's body
+    // (not the room) sits behind the finger. Top-down keeps the rear camera.
     const desiredFacingMode =
-      shotSpec?.shotType === 'transverse' ? 'user' : 'environment';
+      shotSpec?.shotType === 'transverse' || shotSpec?.shotType === 'longitudinal'
+        ? 'user'
+        : 'environment';
 
     const constraints: MediaStreamConstraints = {
       audio: false,
@@ -723,6 +734,7 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec }: Props) {
           videoRef={videoRef}
           active={status === 'streaming' && requiresCard}
           onDetection={handleDetection}
+          debug={debug}
         />
         {/* Mode badge — bottom-left corner, always visible while streaming.
             Shows which geometry is active so there's no ambiguity about framing.
@@ -743,7 +755,7 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec }: Props) {
             metrics and guidance state so we can verify framePct behaviour and
             threshold calibration on a real device without opening devtools.
             Remove once threshold calibration is confirmed. */}
-        {status === 'streaming' && (
+        {status === 'streaming' && debug && (
           <DebugPanel
             detection={liveDetection}
             guidance={guidance}

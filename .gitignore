@@ -40,6 +40,8 @@ openapi.json
 keys/
 .claude/
 pilot-samples/
+# Phase 2A validation runs — generated participant data, never committed
+/validation/
 scripts/card_detection_probe/output/
 scripts/card_detection_probe/output-full/
 scripts/card_detection_probe/output-tuned/
@@ -49,8 +51,16 @@ scripts/card_detection_probe/output-edgeonly/
 /lib/generated/prisma
 
 # Local SAM2 runtime artifacts
+# NOTE: only the venv and the 898 MB weights are ignored. The vendored
+# segmentation package nail-measure-service/nail_sam2/ IS tracked — it is the
+# in-repo replacement for the old uw-handsy-main/phase_3/handsy_sam2 runtime
+# dependency and must ship with the repo.
 nail-measure-service/.venv310/
 nail-measure-service/models/
 sam2_*_overlay.jpg
 sam2_nail_box_v2.jpg
+
+# Python bytecode
+__pycache__/
+*.py[cod]
 

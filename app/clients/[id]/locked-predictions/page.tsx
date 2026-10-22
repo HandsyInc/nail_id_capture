@@ -5,13 +5,23 @@ import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
 import { HAND_FINGERS } from "@/lib/canonical-geometry";
 import { isEngineRunAvailable, type EngineFingerResult } from "@/lib/engine-runner";
+import { PublicLinkBlock } from "@/components/PublicLinkBlock";
 import {
   getCurrentSnapshot,
   listLockedPredictions,
   runEngineForCurrentSnapshot,
   runAllThreeShapes,
 } from "../geometry/actions";
-import { generateValidationFeedbackLink } from "./feedback-actions";
+import {
+  generateValidationFeedbackLink,
+  generateCombinedFeedbackLink,
+} from "./feedback-actions";
+
+const SHAPE_LABELS: Record<string, string> = {
+  ALMOND: "Almond",
+  COFFIN: "Coffin",
+  STILETTO: "Stiletto",
+};
 import { generateResultLink } from "./result-actions";
 
 export default async function LockedPredictionsPage({
@@ -37,6 +47,34 @@ export default async function LockedPredictionsPage({
   const isApproved = snapshot?.status === "APPROVED";
   const engineAvailable = isEngineRunAvailable();
   const canRun = isApproved && engineAvailable;
+
+  // A live combined link for the current snapshot, if one has been minted.
+  // Read-only: rendering this never creates or extends a link.
+  const bundleRows = snapshot
+    ? predictions
+        .filter((p) => p.snapshotId === snapshot.id)
+        .flatMap((p) =>
+          p.validationFeedback
+            .filter(
+              (vf) =>
+                vf.bundleToken !== null &&
+                vf.status === "PENDING" &&
+                vf.expiresAt.getTime() > Date.now(),
+            )
+            .map((vf) => ({ vf, shape: p.shape })),
+        )
+    : [];
+
+  const liveBundle = bundleRows[0]?.vf ?? null;
+  const bundleShapes = liveBundle
+    ? [
+        ...new Set(
+          bundleRows
+            .filter((r) => r.vf.bundleToken === liveBundle.bundleToken)
+            .map((r) => SHAPE_LABELS[r.shape] ?? r.shape),
+        ),
+      ]
+    : [];
 
   return (
     <main style={{ padding: "2rem", maxWidth: 1100 }}>
@@ -139,6 +177,67 @@ export default async function LockedPredictionsPage({
         </form>
       )}
 
+      {/*
+        The normal way to send an artist their fitting work: ONE link
+        covering every shape locked against the approved snapshot, with a
+        single Submit at the end. The per-prediction links further down are
+        kept for the single-style case and for anything already sent.
+      */}
+      {isApproved && snapshot && predictions.some((p) => p.snapshotId === snapshot.id) && (
+        <section
+          style={{
+            border: "1px solid #0f766e",
+            background: "#042f2e",
+            borderRadius: 10,
+            padding: "1rem 1.25rem",
+            marginBottom: "1.5rem",
+          }}
+        >
+          <h2 style={{ fontSize: "1rem", margin: 0, marginBottom: "0.35rem" }}>
+            Combined Try These + Feedback link
+          </h2>
+          <p style={{ fontSize: "0.85rem", color: "#99f6e4", marginTop: 0 }}>
+            One link showing every shape locked against snapshot v{snapshot.version}, with a
+            single Submit. Each style&apos;s answers are still recorded against its own locked
+            prediction.
+          </p>
+
+          {liveBundle ? (
+            <>
+              <div style={{ margin: "0.75rem 0" }}>
+                {/* Display only — this bundle token already exists and is unchanged. */}
+                <PublicLinkBlock
+                  path={`/try-these/set/${liveBundle.bundleToken}`}
+                  label="🔗 Send this to the artist"
+                  tone="dark"
+                />
+              </div>
+              <p style={{ fontSize: "0.78rem", color: "#5eead4", margin: 0 }}>
+                Covers {bundleShapes.join(", ")} · expires{" "}
+                {liveBundle.expiresAt.toLocaleDateString()}
+              </p>
+            </>
+          ) : (
+            <form action={generateCombinedFeedbackLink.bind(null, client.id, snapshot.id)}>
+              <button
+                type="submit"
+                style={{
+                  padding: "0.5rem 1rem",
+                  background: "#0f766e",
+                  color: "white",
+                  borderRadius: 6,
+                  border: "none",
+                  fontWeight: 600,
+                  fontSize: "0.875rem",
+                }}
+              >
+                Generate Combined Try These Link
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+
       {predictions.length === 0 && <p>No locked predictions yet.</p>}
 
       {predictions.map((pred) => {
@@ -225,39 +324,75 @@ export default async function LockedPredictionsPage({
                   );
                 }
                 return (
-                  <p style={{ fontSize: "0.8rem", fontFamily: "monospace", margin: "0 0 0.5rem" }}>
-                    🔗 result link — /r/{live.token}
-                  </p>
+                  <div style={{ margin: "0 0 0.5rem" }}>
+                    {/* Display only — this result token already exists and is unchanged. */}
+                    <PublicLinkBlock
+                      path={`/r/${live.token}`}
+                      label="🔗 Artist result link"
+                      tone="dark"
+                    />
+                  </div>
                 );
               })()}
             </div>
 
-            <div style={{ marginTop: "0.5rem" }}>
-              {pred.validationFeedback.length === 0 ? (
-                <form action={generateValidationFeedbackLink.bind(null, client.id, pred.id)}>
-                  <button
-                    type="submit"
-                    style={{
-                      padding: "0.4rem 0.8rem",
-                      background: "#0f766e",
-                      color: "white",
-                      borderRadius: 6,
-                      border: "none",
-                      fontWeight: 600,
-                      fontSize: "0.8rem",
-                    }}
-                  >
-                    Generate Try These + Feedback Link
-                  </button>
-                </form>
-              ) : (
-                pred.validationFeedback.map((vf) => (
-                  <p key={vf.id} style={{ fontSize: "0.8rem", fontFamily: "monospace" }}>
-                    {vf.status === "SUBMITTED" ? "✅ submitted" : "⏳ pending"} — /try-these/{vf.token}
+            {/*
+              Single-style links are kept working but tucked away: the
+              combined link at the top of the page is the normal action now,
+              and two competing "generate a link" buttons on one screen is
+              how a founder sends the wrong one.
+            */}
+            <details style={{ marginTop: "0.5rem" }}>
+              <summary style={{ cursor: "pointer", fontSize: "0.8rem", color: "#6b7280" }}>
+                Single-style feedback (optional)
+              </summary>
+              <div style={{ marginTop: "0.5rem" }}>
+                {pred.validationFeedback.filter((vf) => vf.bundleToken === null).length === 0 ? (
+                  <form action={generateValidationFeedbackLink.bind(null, client.id, pred.id)}>
+                    <button
+                      type="submit"
+                      style={{
+                        padding: "0.4rem 0.8rem",
+                        background: "#334155",
+                        color: "white",
+                        borderRadius: 6,
+                        border: "none",
+                        fontWeight: 600,
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      Generate single-style link for this shape
+                    </button>
+                  </form>
+                ) : (
+                  pred.validationFeedback
+                    .filter((vf) => vf.bundleToken === null)
+                    .map((vf) => (
+                      <div key={vf.id} style={{ marginBottom: "0.85rem" }}>
+                        <p style={{ fontSize: "0.8rem", margin: "0 0 0.35rem" }}>
+                          {vf.status === "SUBMITTED" ? "\u2705 submitted" : "\u23f3 pending"}
+                          {vf.status === "SUBMITTED" && (
+                            <>
+                              {"  "}
+                              <Link href={`/clients/${client.id}/feedback`}>
+                                view responses →
+                              </Link>
+                            </>
+                          )}
+                        </p>
+                        {/* Display only — this feedback token already exists and is unchanged. */}
+                        <PublicLinkBlock path={`/try-these/${vf.token}`} tone="dark" />
+                      </div>
+                    ))
+                )}
+
+                {pred.validationFeedback.some((vf) => vf.bundleToken !== null) && (
+                  <p style={{ fontSize: "0.75rem", color: "#6b7280", marginBottom: 0 }}>
+                    This shape is also covered by the combined link above.
                   </p>
-                ))
-              )}
-            </div>
+                )}
+              </div>
+            </details>
           </section>
         );
       })}

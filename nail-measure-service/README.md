@@ -71,14 +71,67 @@ curl -X POST http://localhost:8001/measure \
 
 ---
 
-## Phase 2 (next step)
+## Segmentation — in-repo, no external repository required
 
-Replace the `contour_px` override with real SAM2 segmentation:
-1. Install `sam2` or `handsy_sam2` (from phase_3 Docker image)
-2. Pass `positive_points` (nail plate prompt coordinates) instead of `contour_px`
-3. `segment.py` will call SAM2 automatically when the model is present
+Segmentation lives in **`nail_sam2/`**, inside this service. It previously
+imported `handsy_sam2` from `uw-handsy-main/phase_3`, which meant chord
+measurement only worked when that separate repository happened to be on
+`PYTHONPATH` — and returned `422 SAM2_UNAVAILABLE` when it was not. That
+dependency is gone. See `nail_sam2/PROVENANCE.md` for exactly what was copied
+and what was rewritten.
 
-No changes to `measure.py`, `main.py` endpoint contract, or the response schema.
+### What you need
+
+```bash
+pip install -r requirements.txt                 # service + math layer
+pip install -r requirements-segmentation.txt    # torch + upstream sam2 (~2 GB)
+```
+
+Plus the checkpoint at `models/sam2.1_hiera_large.pt` (898 MB, gitignored —
+machine-local by design). Override the location with `SAM2_CHECKPOINT_PATH` if
+you keep weights elsewhere.
+
+`requirements-segmentation.txt` pins the exact SAM2 commit the verified venv
+runs, because that commit determines the architecture config the loader
+resolves — see the comments in that file.
+
+Nothing else. No `uw-handsy-main`, no `PYTHONPATH` entry, no Docker image.
+
+### Check before a measurement session
+
+```bash
+curl -s http://localhost:8000/health | python3 -m json.tool
+```
+
+```json
+{
+  "status": "ok",
+  "segmentation": {
+    "ready": true,
+    "loaded": false,
+    "torch":         { "ok": true, "error": null },
+    "sam2_package":  { "ok": true, "error": null },
+    "checkpoint":    { "ok": true, "path": ".../models/sam2.1_hiera_large.pt" },
+    "source": "in-repo (nail-measure-service/nail_sam2)"
+  }
+}
+```
+
+`ready: false` tells you which of the three is missing **before** you start
+clicking nails, rather than after the tenth finger. The model loads lazily on
+the first `/api/v1/chord_width` call, so `loaded: false` at startup is normal.
+
+### Verify the vendoring
+
+```bash
+python3 tests/test_vendored_sam2.py
+```
+
+Scrubs any `uw-handsy` entry from `sys.path`, asserts the legacy package is not
+importable, confirms `nail_sam2` resolves inside this repository, checks both
+segmentation functions against pinned checksums, and runs the real contour
+extraction on a synthetic mask. Needs only numpy/PIL/cv2 — no torch, no
+weights, so it runs anywhere.
 
 ---
 
@@ -102,9 +155,13 @@ Persistence of `width_mm` is handled by the Next.js app (Phase 2).
 
 | File | Purpose |
 |------|---------|
-| `main.py` | FastAPI app, `POST /measure` endpoint |
+| `main.py` | FastAPI app, `POST /measure` and `POST /api/v1/chord_width` |
 | `measure.py` | Core math: px→mm, Shapely MRR, depth correction |
-| `segment.py` | SAM2 interface (stub in Phase 1, real in Phase 2) |
+| `segment.py` | Segmentation interface — delegates to `nail_sam2` |
+| `nail_sam2/segmentation.py` | `predict_segment` + `create_mask_overlay`, verbatim from the legacy implementation |
+| `nail_sam2/model_loader.py` | Checkpoint resolution and lazy SAM2 load |
+| `nail_sam2/PROVENANCE.md` | What was copied, what was rewritten, and why |
 | `requirements.txt` | Python dependencies |
-| `test_phase1.py` | Phase 1 end-to-end test suite |
+| `test_phase1.py` | Phase 1 end-to-end math test suite |
+| `tests/test_vendored_sam2.py` | Proves segmentation works without `uw-handsy-main` |
 | `fixtures/V01_LEFT_Straight_left_Middle.csv` | V1 contour used as test fixture |

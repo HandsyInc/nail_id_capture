@@ -2,15 +2,23 @@
  * prisma/seed-dev.ts
  *
  * D4.7 dev seed: creates a minimal test fixture in Neon + R2 so the
- * "Measure Chord Width" button appears in the dashboard without a real capture.
+ * "Measure Chord Width" / "Measure W(z)" buttons appear in the dashboard
+ * without a real capture.
  *
- * What it creates:
+ * What it creates (identical regardless of SEED_MODE — see note below):
  *   Client → CaptureSession (SUBMITTED) → CaptureImage (TOP_DOWN, LEFT INDEX, h_matrix)
  *
  * The local test image is uploaded to R2 under dev-seed/<filename>.
  *
+ * SEED_MODE controls only which URL/instructions are printed at the end —
+ * it does NOT change what's written to the DB. A SUBMITTED CaptureSession
+ * with a TOP_DOWN CaptureImage is valid input for BOTH /measure/chord and
+ * /measure/wz; those two tools just read the same rows. Default is 'chord'
+ * for backward compatibility with existing usage.
+ *
  * Usage — pass the artist ID from /api/dev/whoami directly:
  *   SEED_ARTIST_ID=cmqstbeot0000wfcfiu637kz7 \
+ *   SEED_MODE=wz \
  *   npx tsx prisma/seed-dev.ts
  *
  * Run from the nail_id_capture-master directory so .env.local is found.
@@ -32,6 +40,15 @@ config({ path: path.resolve(process.cwd(), '.env') });
 // ── Config ───────────────────────────────────────────────────────────────────
 // Pass the artist ID shown by /api/dev/whoami — avoids any clerkId/DB mismatch.
 const SEED_ARTIST_ID = process.env.SEED_ARTIST_ID;
+
+// SEED_MODE only picks which URL/button name is printed at the end (see file
+// header). Valid values: 'chord' (default) | 'wz'.
+const RAW_SEED_MODE = (process.env.SEED_MODE ?? 'chord').toLowerCase();
+if (RAW_SEED_MODE !== 'chord' && RAW_SEED_MODE !== 'wz') {
+  console.error(`\nInvalid SEED_MODE="${RAW_SEED_MODE}". Must be "chord" or "wz".\n`);
+  process.exit(1);
+}
+const SEED_MODE = RAW_SEED_MODE as 'chord' | 'wz';
 
 // Local test image — adjust path if needed.
 const LOCAL_IMAGE_PATH =
@@ -106,12 +123,12 @@ async function main() {
       '\nMissing SEED_ARTIST_ID.\n' +
       'Get it from: http://localhost:3000/api/dev/whoami  (field: artist.id)\n\n' +
       'Usage:\n' +
-      '  SEED_ARTIST_ID=cmqstbeot0000wfcfiu637kz7 npx tsx prisma/seed-dev.ts\n',
+      '  SEED_ARTIST_ID=cmqstbeot0000wfcfiu637kz7 SEED_MODE=wz npx tsx prisma/seed-dev.ts\n',
     );
     process.exit(1);
   }
 
-  console.log('\n── D4.7 dev seed ─────────────────────────────────────────');
+  console.log(`\n── D4.7 dev seed (mode=${SEED_MODE}) ─────────────────────────`);
 
   // ── 1. Upload image to R2 ──────────────────────────────────────────────────
   console.log('\n1. Uploading test image to R2…');
@@ -167,12 +184,23 @@ async function main() {
   console.log(`  ✓ CaptureImage id=${image.id}  h_matrix=populated`);
 
   // ── Summary ────────────────────────────────────────────────────────────────
+  // NOTE: the seeded row (SUBMITTED session + one TOP_DOWN image) is valid
+  // input for BOTH tools — SEED_MODE only changes which one is printed below.
   console.log('\n── Done ───────────────────────────────────────────────────');
   console.log(`\nOpen the dashboard and navigate to:`);
   console.log(`  /dashboard/captures/${session.id}`);
-  console.log(`\nYou should see "Measure Chord Width →" button.`);
-  console.log(`\nOr go to the measure page directly:`);
-  console.log(`  /measure/chord?sessionId=${session.id}\n`);
+
+  if (SEED_MODE === 'wz') {
+    console.log(`\nYou should see a "Measure W(z) →" button.`);
+    console.log(`\nOr go to the measure page directly:`);
+    console.log(`  /measure/wz?sessionId=${session.id}\n`);
+  } else {
+    console.log(`\nYou should see a "Measure Chord Width →" button.`);
+    console.log(`\nOr go to the measure page directly:`);
+    console.log(`  /measure/chord?sessionId=${session.id}\n`);
+    console.log(`(This same session also works at /measure/wz?sessionId=${session.id} —`);
+    console.log(` re-run with SEED_MODE=wz if you want that printed directly next time.)\n`);
+  }
 }
 
 main()

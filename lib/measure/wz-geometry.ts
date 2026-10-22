@@ -15,9 +15,27 @@
 export type Point = { x: number; y: number };
 export type Vector = { x: number; y: number };
 
-export type Station = 'z25' | 'z50' | 'z75' | 'z100';
-export const STATIONS: Station[] = ['z25', 'z50', 'z75', 'z100'];
+// NOTE on coordinate convention (see also computeWz below):
+// z is parameterized 0→1 along the A→B axis, where A = cuticle center
+// (human nail-bed landmark) and B = free-edge center. z0 therefore sits
+// exactly at the cuticle line (t=0, i.e. stationPoint(A,B,0) === A) and
+// W0 is the sidewall-to-sidewall span measured AT that line — the cuticle
+// opening width — not the nail's overall max width (Wmax, see below).
+//
+// ⚠ COORDINATE-SYSTEM FLAG (beta architecture gate, item 8):
+// This z0..z100 axis is defined on the HUMAN nail bed (click-based, A→B).
+// The product/shell side of the pipeline (Product.architectureData in
+// prisma/schema.prisma) has no W(z) extraction implemented yet, so its z%
+// anchor convention is undefined as of this change. Before W0 values from
+// this pipeline are compared against Aprés Natural/Sculpted shell W0 data,
+// confirm the shell pipeline also anchors z=0 at the cuticle-ward opening
+// (not the tip/apex) and z=100 at the free edge — otherwise "W0" on the
+// human side and "W0" on the product side could reference opposite ends
+// of the nail and silently invalidate the beta gate comparison.
+export type Station = 'z0' | 'z25' | 'z50' | 'z75' | 'z100';
+export const STATIONS: Station[] = ['z0', 'z25', 'z50', 'z75', 'z100'];
 export const STATION_FRACTIONS: Record<Station, number> = {
+  z0: 0.00,
   z25: 0.25,
   z50: 0.50,
   z75: 0.75,
@@ -32,6 +50,7 @@ export type SidewallState = {
 export type WzLandmarks = {
   A: Point;       // cuticle center
   B: Point;       // free-edge center
+  z0: SidewallState;   // cuticle-opening sidewalls (NEW)
   z25: SidewallState;
   z50: SidewallState;
   z75: SidewallState;
@@ -40,12 +59,13 @@ export type WzLandmarks = {
 
 export type WzResult = {
   L_px: number;
+  W0_px: number;   // cuticle-zone / opening width (NEW) — excluded from Wmax/retention below
   W25_px: number;
   W50_px: number;
   W75_px: number;
   W100_px: number;
   Wmax_px: number;
-  Wmax_position_pct: number; // 25 | 50 | 75 | 100
+  Wmax_position_pct: number; // 25 | 50 | 75 | 100 (unchanged — see computeWz note)
   retention_pct: number;     // W100 / Wmax × 100
 };
 
@@ -102,7 +122,7 @@ export function stationLineEndpoints(
 
 /**
  * Compute all W(z) outputs from a complete set of landmarks.
- * All inputs must be non-null (caller should check step === 10 first).
+ * All inputs must be non-null (caller should check step === TOTAL_STEPS first).
  */
 export function computeWz(
   A: Point,
@@ -111,11 +131,20 @@ export function computeWz(
 ): WzResult {
   const L_px = distancePx(A, B);
 
+  // W0 = cuticle-opening width, measured at stationPoint(A,B,0) === A,
+  // perpendicular to the A→B axis. It is a *measured* sidewall-to-sidewall
+  // span (not derived from the single point A), same convention as the
+  // other stations.
+  const W0_px   = distancePx(sidewalls.z0.left!,   sidewalls.z0.right!);
   const W25_px  = distancePx(sidewalls.z25.left!,  sidewalls.z25.right!);
   const W50_px  = distancePx(sidewalls.z50.left!,  sidewalls.z50.right!);
   const W75_px  = distancePx(sidewalls.z75.left!,  sidewalls.z75.right!);
   const W100_px = distancePx(sidewalls.z100.left!, sidewalls.z100.right!);
 
+  // Wmax / Wmax_position_pct / retention_pct intentionally still consider
+  // only z25–z100, matching pre-existing behavior. W0 (cuticle opening) is
+  // reported alongside these as a separate profile field, per this change's
+  // scope — it is NOT folded into the max-width or retention calculation.
   const widths: [number, Station][] = [
     [W25_px,  'z25'],
     [W50_px,  'z50'],
@@ -133,6 +162,7 @@ export function computeWz(
 
   return {
     L_px,
+    W0_px,
     W25_px,
     W50_px,
     W75_px,
@@ -160,6 +190,8 @@ export type ClickTarget =
 export const CLICK_SEQUENCE: ClickTarget[] = [
   { kind: 'axis', label: 'A' },
   { kind: 'axis', label: 'B' },
+  { kind: 'sidewall', station: 'z0',   side: 'left'  },
+  { kind: 'sidewall', station: 'z0',   side: 'right' },
   { kind: 'sidewall', station: 'z25',  side: 'left'  },
   { kind: 'sidewall', station: 'z25',  side: 'right' },
   { kind: 'sidewall', station: 'z50',  side: 'left'  },
@@ -170,7 +202,13 @@ export const CLICK_SEQUENCE: ClickTarget[] = [
   { kind: 'sidewall', station: 'z100', side: 'right' },
 ];
 
-export const TOTAL_STEPS = CLICK_SEQUENCE.length; // 10
+// NOTE: adding z0 changes TOTAL_STEPS from 10 → 12 and inserts two new
+// click steps right after the A/B axis clicks. This is an unavoidable
+// workflow change (item 4 requires W0 to be a *measured* sidewall span,
+// not derived from point A alone) but the click ORDER convention, station
+// naming, and result shape are otherwise additive/backward compatible:
+// existing fields (W25_px…retention_pct) keep their old meaning and values.
+export const TOTAL_STEPS = CLICK_SEQUENCE.length; // 12
 
 export function stepPrompt(step: number): string {
   if (step >= TOTAL_STEPS) return '✓ Complete — review measurements below';
@@ -183,7 +221,7 @@ export function stepPrompt(step: number): string {
   const pct      = Math.round(STATION_FRACTIONS[target.station] * 100);
   const side     = target.side === 'left' ? 'LEFT' : 'RIGHT';
   const stnNum   = STATIONS.indexOf(target.station) + 1;
-  return `Station ${stnNum}/4 · z${pct}% — click ${side} sidewall`;
+  return `Station ${stnNum}/${STATIONS.length} · z${pct}% — click ${side} sidewall`;
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +256,7 @@ export type CropRegion = { x: number; y: number; w: number; h: number };
 
 /**
  * Which station is currently active, derived from click step.
- * Returns null during axis phase (step 0–1) and review phase (step >= 10).
+ * Returns null during axis phase (step 0–1) and review phase (step >= TOTAL_STEPS).
  */
 export function activeStation(step: number): Station | null {
   if (step < 2 || step >= TOTAL_STEPS) return null;

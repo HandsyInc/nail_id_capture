@@ -36,7 +36,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel
 
 from measure import measure_from_contour_px
-from segment import segment_nail
+from segment import segment_nail, segmentation_status
 
 app = FastAPI(
     title="nail-measure-service",
@@ -146,7 +146,20 @@ async def measure(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "nail-measure-service", "version": "0.1.0"}
+    """
+    Liveness plus segmentation readiness.
+
+    `segmentation` reports whether a chord measurement could actually succeed
+    right now — the in-repo nail_sam2 package importable, torch present, and
+    the checkpoint on disk. Check this before a measurement session rather
+    than discovering a missing checkpoint on the tenth finger.
+    """
+    return {
+        "status": "ok",
+        "service": "nail-measure-service",
+        "version": "0.1.0",
+        "segmentation": segmentation_status(),
+    }
 
 
 # ── Overlay helper ────────────────────────────────────────────────────────────

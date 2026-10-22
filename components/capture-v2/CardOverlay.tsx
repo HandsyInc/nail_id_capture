@@ -59,9 +59,11 @@ type Props = {
    * future increments that will add guidance.
    */
   onDetection?: (detection: Detection | null) => void;
+  /** Opt-in flag that reveals the dev-only DetectionReadout box. Defaults to false. */
+  debug?: boolean;
 };
 
-export default function CardOverlay({ videoRef, active, onDetection }: Props) {
+export default function CardOverlay({ videoRef, active, onDetection, debug = false }: Props) {
   // Visible overlay canvas — drawn into in CSS pixels so the quadrilateral
   // overlays the video preview at the right size.
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -242,7 +244,7 @@ export default function CardOverlay({ videoRef, active, onDetection }: Props) {
         ref={overlayCanvasRef}
         className="absolute inset-0 w-full h-full pointer-events-none"
       />
-      {active && displayDetection !== undefined && (
+      {active && debug && displayDetection !== undefined && (
         <DetectionReadout detection={displayDetection} />
       )}
     </>

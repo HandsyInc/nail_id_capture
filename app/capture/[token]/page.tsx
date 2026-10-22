@@ -33,7 +33,10 @@ export default async function CapturePage({
       </p>
 
       <div style={{ marginTop: "2rem" }}>
-        <Link href={`/capture-v2?session=${session.captureLinkToken}`}>
+        {/* ?token= — /capture-v2 reads `token`. This previously said
+            `?session=`, so every participant arriving through this legacy
+            page landed on a capture flow with no token at all. */}
+        <Link href={`/capture-v2?token=${session.captureLinkToken}`}>
           Begin Capture
         </Link>
       </div>

@@ -1,27 +1,52 @@
 """
 Segmentation interface for nail-measure-service.
 
-Phase 1 (no SAM2): returns a SAM2_UNAVAILABLE status so callers can
-fall back to a pre-supplied contour_px override.
+Segmentation is provided by the in-repo `nail_sam2` package. There is no
+fallback to `uw-handsy-main/phase_3/handsy_sam2` — that dependency was
+undocumented, was reachable only when a separate repository happened to be on
+PYTHONPATH, and degraded to a silent 422 SAM2_UNAVAILABLE when it was not.
 
-Phase 2 integration: replace the try/except below with the real
-SAM2 predict_segment call (identical interface to phase_3/api/routers/segmentor.py).
+The old second fallback, `from sam2 import predict_segment, create_mask_overlay`,
+never worked at all: the installed `sam2` distribution is Meta's upstream
+package, which exports neither name. It could only ever raise ImportError and
+drop through to SAM2_UNAVAILABLE.
+
+If the import below fails it is a real installation problem in THIS repo, and
+is reported as such with the underlying error preserved.
 """
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
 import numpy as np
 
-# Try to import SAM2 (not available in Phase 1 local proof)
 try:
-    from handsy_sam2 import predict_segment, create_mask_overlay  # Docker image
-    _SAM2_AVAILABLE = True
-except ImportError:
-    try:
-        from sam2 import predict_segment, create_mask_overlay  # local dev
-        _SAM2_AVAILABLE = True
-    except ImportError:
-        _SAM2_AVAILABLE = False
+    from nail_sam2 import predict_segment, create_mask_overlay, runtime_status
+    _SAM2_IMPORT_ERROR: Optional[str] = None
+except Exception as exc:  # pragma: no cover - import-time environment failure
+    predict_segment = None  # type: ignore[assignment]
+    create_mask_overlay = None  # type: ignore[assignment]
+    runtime_status = None  # type: ignore[assignment]
+    _SAM2_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
+
+
+def segmentation_status() -> dict:
+    """
+    Health-check detail: importable? torch present? weights present?
+
+    Surfaced by GET /health so a founder can distinguish a missing checkpoint
+    from a missing torch install from a genuine segmentation failure, instead
+    of reading all three as one opaque 422.
+    """
+    if _SAM2_IMPORT_ERROR is not None or runtime_status is None:
+        return {
+            "ready": False,
+            "importable": False,
+            "error": _SAM2_IMPORT_ERROR,
+            "source": "in-repo (nail-measure-service/nail_sam2)",
+        }
+    status = runtime_status()
+    status["importable"] = True
+    return status
 
 
 def segment_nail(
@@ -40,15 +65,16 @@ def segment_nail(
     Returns:
         (success, contour_px, message)
         contour_px: [[x, y], ...] pixel coordinates of the nail contour
-                    Empty list if segmentation failed or SAM2 unavailable.
+                    Empty list if segmentation failed.
         message:    Human-readable status string.
     """
-    if not _SAM2_AVAILABLE:
+    if _SAM2_IMPORT_ERROR is not None:
         return (
             False,
             [],
-            "SAM2_UNAVAILABLE: segmentation model not loaded. "
-            "Provide contour_px in the request to bypass segmentation (Phase 1 mode).",
+            f"SAM2_IMPORT_FAILED: could not import the in-repo nail_sam2 package "
+            f"({_SAM2_IMPORT_ERROR}). Install nail-measure-service/requirements.txt "
+            f"into the service venv.",
         )
 
     import io
@@ -66,6 +92,10 @@ def segment_nail(
     try:
         masks, _ = predict_segment(pil_image, np.array(all_points), labels)
         _, contours_raw = create_mask_overlay(pil_image, masks[0])
+    except FileNotFoundError as exc:
+        # A missing checkpoint is the most likely setup failure and is worth
+        # distinguishing from a genuine segmentation error.
+        return False, [], f"SAM2_CHECKPOINT_MISSING: {exc}"
     except Exception as exc:
         return False, [], f"SAM2_ERROR: {exc}"
 

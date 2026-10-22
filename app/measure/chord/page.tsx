@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getOrCreateArtist } from '@/lib/artist';
+import { readAcceptedMeasurements, readUnusableMarks } from '@/lib/measure/unusable-server';
 import { ChordWorkspace } from '@/components/measure/ChordWorkspace';
 
 /**
@@ -47,11 +48,21 @@ export default async function ChordMeasurePage({
     url:            `/api/captures/images/${img.id}`,
   }));
 
+  // Marks already made for this stage, so a reload shows them rather than
+  // inviting the founder to mark the same image twice.
+  const initialUnusable = await readUnusableMarks(session.id, 'chord');
+  // Already-accepted measurements, so a reload does not make measured
+  // fingers look unmeasured. Read-only — nothing is re-measured.
+  const initialAccepted = await readAcceptedMeasurements(session.id, 'chord');
+
   return (
     <ChordWorkspace
       sessionId={session.id}
+      clientId={session.client.id}
       clientName={session.client.name}
       images={images}
+      initialUnusable={initialUnusable}
+      initialAccepted={initialAccepted}
     />
   );
 }

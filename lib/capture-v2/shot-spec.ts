@@ -1,11 +1,11 @@
 /**
  * lib/capture-v2/shot-spec.ts
  *
- * 28-shot per-finger capture protocol:
+ * 30-shot per-finger capture protocol:
  *
  *    0–9   top-down     all 5 fingers × 2 hands   — requires reference card
- *   10–17  transverse   4 fingers × 2 hands        — no card (thumbs excluded)
- *   18–27  longitudinal all 5 fingers × 2 hands   — no card
+ *   10–19  transverse   all 5 fingers × 2 hands   — no card (thumbs included)
+ *   20–29  longitudinal all 5 fingers × 2 hands   — no card
  *
  * Layer 4 (fit intelligence) is paused.
  * extractsIC / icArchitecturePending are reserved fields kept in-schema so
@@ -73,9 +73,8 @@ export type ShotSpec = {
 
 const ALL_FINGERS: readonly Finger[] = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
-/** Thumbs excluded from transverse — nail geometry makes end-on alignment
- *  unreliable and thumb IC is computed differently in Layer 4. */
-const TRANSVERSE_FINGERS: readonly Finger[] = ['index', 'middle', 'ring', 'pinky'];
+/** All fingers captured for transverse — thumbs included as of 30-shot protocol. */
+const TRANSVERSE_FINGERS: readonly Finger[] = ALL_FINGERS;
 
 const HANDS: readonly Hand[] = ['left', 'right'];
 
@@ -99,14 +98,14 @@ function topDownShots(): ShotSpec[] {
       icArchitecturePending: true,
       label: `Top-Down · ${cap(hand)} ${cap(finger)}`,
       instruction:
-        'Palm facing up, hand flat on a white surface. ' +
-        'Place the reference card alongside your hand.',
+        'Nail facing up, one finger flat on the white paper — other fingers off the table edge. ' +
+        'Place the reference card beside your finger.',
     }))
   );
 }
 
 function transverseShots(): ShotSpec[] {
-  // Thumbs excluded. Left hand first, then right. Within each hand: index → pinky.
+  // All 5 fingers. Left hand first, then right. Within each hand: thumb → pinky.
   return HANDS.flatMap(hand =>
     TRANSVERSE_FINGERS.map(finger => ({
       shotType: 'transverse' as const,
@@ -118,7 +117,8 @@ function transverseShots(): ShotSpec[] {
       label: `Front Profile · ${cap(hand)} ${cap(finger)}`,
       instruction:
         'Rotate your phone 180° so the camera is level with the table. ' +
-        'Move close enough to clearly see the nail\'s natural curve. No reference card needed.',
+        'Rest the phone flat on its short edge, about halfway on the paper. ' +
+        'No reference card is needed for these photos.',
     }))
   );
 }
@@ -135,8 +135,8 @@ function longitudinalShots(): ShotSpec[] {
       icArchitecturePending: true,
       label: `Side-Profile · ${cap(hand)} ${cap(finger)}`,
       instruction:
-        `Hold your ${finger} finger sideways, tip pointing toward the camera. ` +
-        'No reference card needed.',
+        'Front camera. Keep the nail edge and fingertip in frame, close enough to see the arch clearly. ' +
+        'No reference card is needed for these photos.',
     }))
   );
 }
@@ -147,9 +147,9 @@ function longitudinalShots(): ShotSpec[] {
 
 export const CAPTURE_SEQUENCE: readonly ShotSpec[] = [
   ...topDownShots(),       // shots  0–9   left thumb → right pinky
-  ...transverseShots(),    // shots 10–17  left index → right pinky (no thumbs)
-  ...longitudinalShots(),  // shots 18–27  left thumb → right pinky
+  ...transverseShots(),    // shots 10–19  left thumb → right pinky
+  ...longitudinalShots(),  // shots 20–29  left thumb → right pinky
 ];
 
-/** 28: 10 top-down + 8 transverse + 10 longitudinal */
+/** 30: 10 top-down + 10 transverse + 10 longitudinal */
 export const TOTAL_SHOTS = CAPTURE_SEQUENCE.length;

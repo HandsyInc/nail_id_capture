@@ -264,6 +264,17 @@ model ResultLink {
 model ValidationFeedback {
   id                 String                   @id @default(cuid())
   token              String                   @unique
+  /**
+   * Groups the rows that share ONE consolidated Try These link — normally
+   * three, one per shape, all against the same approved snapshot.
+   *
+   * Deliberately a plain nullable column rather than a new table: each row
+   * still owns its own token, lockedPredictionId, items, status and
+   * submittedAt, so a response stays tied to its original prediction and
+   * shape by the existing foreign key. Null on every pre-existing row, so
+   * single-style links keep working untouched.
+   */
+  bundleToken        String?
   clientId           String
   lockedPredictionId String
   status             ValidationFeedbackStatus @default(PENDING)
@@ -282,6 +293,7 @@ model ValidationFeedback {
 
   @@index([clientId])
   @@index([lockedPredictionId])
+  @@index([bundleToken])
 }
 
 model HandsyFit {

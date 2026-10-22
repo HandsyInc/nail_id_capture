@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
+import { emailNotConfiguredResponse, getResendClient } from "@/lib/resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 export async function POST(req: NextRequest) {
+  // Resolved per-request, never at module scope: constructing Resend without
+  // a key throws, and Next imports this module during `next build`.
+  const resend = getResendClient();
+  if (!resend) return emailNotConfiguredResponse();
+
   try {
     const formData = await req.formData();
 

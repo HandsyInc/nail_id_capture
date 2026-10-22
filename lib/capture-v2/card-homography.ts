@@ -127,6 +127,16 @@ export type CardHomography = {
    * homography should not be trusted in that case.
    */
   residualPx: number;
+  /**
+   * How the card was lying in the frame, as decided from the detected corner
+   * geometry: 'landscape' when its long edge runs left-to-right in the image,
+   * 'portrait' when it runs top-to-bottom.
+   *
+   * Diagnostic only — the returned matrices are already metrically correct in
+   * both cases. Carried so a consumer can tell the two apart without
+   * re-deriving it from the matrix.
+   */
+  cardOrientation: 'landscape' | 'portrait';
 };
 
 // ---------------------------------------------------------------------------
@@ -159,15 +169,46 @@ export function computeCardHomography(corners: Point[]): CardHomography {
   }
   const [tl, tr, br, bl] = corners;
 
-  // Canonical card-plane corners, in the same TL/TR/BR/BL order as the
-  // image corners. The card-mm frame is defined by this assignment.
+  // Canonical card-plane corners. These never vary: +x always runs along the
+  // card's physical LONG edge, so the card-space convention documented above
+  // and the [0, CARD_WIDTH_MM] × [0, CARD_HEIGHT_MM] extent hold for every
+  // capture. What varies is which image corner each canonical corner is
+  // matched to.
   const cardCorners: Point[] = [
     { x: 0, y: 0 },
     { x: CARD_WIDTH_MM, y: 0 },
     { x: CARD_WIDTH_MM, y: CARD_HEIGHT_MM },
     { x: 0, y: CARD_HEIGHT_MM },
   ];
-  const imageCorners: Point[] = [tl, tr, br, bl];
+
+  // Which image-space edge is physically the card's long (85.6 mm) edge?
+  //
+  // orderCorners labels corners by their position in the image, so
+  // [TL, TR, BR, BL] carries no information about which physical edge is
+  // which. A card laid portrait has its 53.98 mm edge running TL→TR.
+  // Assigning CARD_WIDTH_MM to that edge — which this function used to do
+  // unconditionally — produces a homography that is anisotropic by the card
+  // aspect ratio: one axis scaled by 85.6/53.98 ≈ 1.586, the other by its
+  // reciprocal. That map has determinant exactly 1, so it is area-preserving
+  // and invisible to every check we had: the Jacobian scale reads correct and
+  // the 4-point solve is still exact, leaving residualPx at machine epsilon.
+  // It measured a 15 mm thumb nail as 9.4 mm on the card plane.
+  //
+  // Parallel pairs are averaged before comparison, mirroring quadEdges() in
+  // card-detector.ts, so a trapezoidal (tilted) capture doesn't get an
+  // outsized horizontal or vertical from one side alone.
+  const horizontalPx = (dist(tl, tr) + dist(bl, br)) / 2;
+  const verticalPx = (dist(tl, bl) + dist(tr, br)) / 2;
+  const cardOrientation: 'landscape' | 'portrait' =
+    verticalPx > horizontalPx ? 'portrait' : 'landscape';
+
+  // Landscape: the long edge already runs TL→TR, so match corners as-is.
+  // Portrait: rotate the image corners one step, which lines the canonical
+  // long edge up with TR→BR. A single cyclic rotation preserves winding
+  // order, so the card frame is rotated — never reflected — and handedness,
+  // residual, and the sign conventions downstream are all unaffected.
+  const imageCorners: Point[] =
+    cardOrientation === 'portrait' ? [tr, br, bl, tl] : [tl, tr, br, bl];
 
   // Solve in the card → image direction. That choice is arbitrary in
   // principle (we could solve image → card and invert), but solving the
@@ -188,7 +229,12 @@ export function computeCardHomography(corners: Point[]): CardHomography {
     if (err > residualPx) residualPx = err;
   }
 
-  return { imageToCard, cardToImage, residualPx };
+  return { imageToCard, cardToImage, residualPx, cardOrientation };
+}
+
+/** Euclidean distance between two image-space points. */
+function dist(p: Point, q: Point): number {
+  return Math.hypot(q.x - p.x, q.y - p.y);
 }
 
 /**

@@ -99,13 +99,22 @@ export default async function TryTheseFeedbackPage({
               <textarea
                 name={`${f.handFinger}.notes`}
                 rows={2}
-                style={{ width: "100%", fontSize: "0.95rem" }}
+                className="handsy-field"
+                placeholder="Anything you noticed — fit, comfort, shape…"
+                style={{ width: "100%" }}
               />
 
               <p style={{ fontWeight: 600, fontSize: "0.9rem", marginTop: "0.75rem", marginBottom: "0.25rem" }}>
                 Photo (optional)
               </p>
-              <input type="file" name={`${f.handFinger}.photo`} accept="image/*" capture="environment" />
+              <input
+                type="file"
+                name={`${f.handFinger}.photo`}
+                accept="image/*"
+                capture="environment"
+                className="handsy-field"
+                style={{ width: "100%" }}
+              />
             </section>
           );
         })}

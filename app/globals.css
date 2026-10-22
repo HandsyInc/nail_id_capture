@@ -9,6 +9,67 @@
   }
 }
 
+@layer components {
+  /*
+   * Text-entry fields on the PUBLIC participant surfaces (/try-these, /fit).
+   *
+   * The body is `text-gray-100` on a dark gradient, so any input that does
+   * not set its own colour inherits near-white text. On an input's default
+   * white background that is white-on-white — the artist could not see what
+   * they were typing into the notes fields.
+   *
+   * Colour, background and border are all set explicitly rather than left to
+   * inheritance. Placeholder colour needs a real CSS rule because inline
+   * styles cannot target ::placeholder — which is why this lives here rather
+   * than in a style object.
+   *
+   * font-size is 16px deliberately: iOS Safari auto-zooms the viewport when
+   * a focused field is under 16px, which on a phone yanks the layout around
+   * mid-answer. The previous 0.95rem (~15.2px) triggered exactly that.
+   */
+  .handsy-field {
+    color: #111827;
+    background-color: #ffffff;
+    border: 1px solid #9ca3af;
+    border-radius: 8px;
+    padding: 0.55rem 0.65rem;
+    font-size: 16px;
+    line-height: 1.4;
+    box-sizing: border-box;
+    -webkit-text-fill-color: #111827; /* Safari honours this over `color` */
+    opacity: 1;
+  }
+
+  .handsy-field:focus {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+    border-color: #2563eb;
+  }
+
+  /* opacity:1 — Firefox dims placeholders by default, which undoes contrast. */
+  .handsy-field::placeholder {
+    color: #6b7280;
+    opacity: 1;
+  }
+
+  .handsy-field:disabled {
+    background-color: #f3f4f6;
+    color: #6b7280;
+    -webkit-text-fill-color: #6b7280;
+  }
+
+  textarea.handsy-field {
+    resize: vertical;
+    min-height: 3.5rem;
+  }
+
+  /* Some browsers colour <option> from the OS rather than the <select>. */
+  .handsy-field option {
+    color: #111827;
+    background-color: #ffffff;
+  }
+}
+
 @layer utilities {
   .text-gradient {
     @apply bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent;

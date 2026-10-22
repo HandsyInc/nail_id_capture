@@ -2,6 +2,9 @@
 
 import { useCallback, useState } from 'react';
 import { LongitudinalCanvas, type LongitudinalResult } from './LongitudinalCanvas';
+import { StageComplete } from './StageComplete';
+import { UnusableControl } from './UnusableControl';
+import type { UnusableMarks, RestoredMeasurements } from '@/lib/measure/unusable-server';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -25,8 +28,13 @@ export type LongitudinalImageMeta = {
 
 type Props = {
   sessionId:  string;
+  clientId:   string;
   clientName: string;
   images:     LongitudinalImageMeta[];
+  /** Unusable marks already recorded for this stage, keyed by imageId. */
+  initialUnusable?: UnusableMarks;
+  /** Measurements already accepted for this stage, keyed by imageId. */
+  initialAccepted?: RestoredMeasurements;
 };
 
 type AcceptedMap = Record<string, LongitudinalResult>;  // keyed by imageId
@@ -37,6 +45,12 @@ type AcceptedMap = Record<string, LongitudinalResult>;  // keyed by imageId
 
 const FINGER_ORDER = ['INDEX', 'MIDDLE', 'RING', 'PINKY'];
 const HAND_ORDER   = ['LEFT', 'RIGHT'];
+
+/** Restored values are nullable by design — a field that was never stored
+ * renders as an em dash rather than throwing on .toFixed(). */
+function fmtNum(v: number | null | undefined, dp = 2): string {
+  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(dp) : '\u2014';
+}
 
 function sortedImages(images: LongitudinalImageMeta[]): LongitudinalImageMeta[] {
   return [...images].sort((a, b) => {
@@ -70,7 +84,14 @@ function StatusChip({ accepted }: { accepted: boolean }) {
 // Workspace
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) {
+export function LongitudinalWorkspace({ sessionId, clientId, clientName, images, initialUnusable = {}, initialAccepted = {} }: Props) {
+  // Images the founder judged unmeasurable. No measurement is written for
+  // these; they count toward stage completion so one bad photo does not
+  // block the remaining nine fingers.
+  const [unusable, setUnusable] = useState<UnusableMarks>(initialUnusable);
+  // Accepted in an EARLIER session, read back for display. Never mutated;
+  // `accepted` holds this sitting's work and always wins.
+  const [restored] = useState<RestoredMeasurements>(initialAccepted);
   const sorted  = sortedImages(images);
   const [activeId, setActiveId] = useState(sorted[0]?.imageId ?? '');
   const [accepted, setAccepted] = useState<AcceptedMap>({});
@@ -80,13 +101,18 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
   const handleAccepted = useCallback(
     (imageId: string, result: LongitudinalResult) => {
       setAccepted(prev => ({ ...prev, [imageId]: result }));
-      const next = sorted.find(img => img.imageId !== imageId && !accepted[img.imageId]);
+      const next = sorted.find(img => img.imageId !== imageId && !isAccepted(img.imageId));
       if (next) setActiveId(next.imageId);
     },
     [sorted, accepted],
   );
 
-  const acceptedCount = Object.keys(accepted).length;
+  const isAccepted = (id?: string) => Boolean(id && (accepted[id] || restored[id]));
+  const acceptedCount = new Set([
+    ...Object.keys(accepted),
+    ...Object.keys(restored),
+  ]).size;
+  const unusableCount = Object.keys(unusable).length;
   const total         = sorted.length;
 
   return (
@@ -102,7 +128,7 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
 
         {sorted.map(img => {
           const isActive = img.imageId === activeId;
-          const isDone   = Boolean(accepted[img.imageId]);
+          const isDone   = isAccepted(img.imageId);
           return (
             <button
               key={img.imageId}
@@ -136,13 +162,15 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
           <h1 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
             Longitudinal — {activeImage ? fullLabel(activeImage) : ''}
           </h1>
-          {activeImage && accepted[activeImage.imageId] && (() => {
+          {activeImage && isAccepted(activeImage.imageId) && (() => {
             const r = accepted[activeImage.imageId];
+            const s = restored[activeImage.imageId];
+            const hOverLVal = r ? r.hOverL : (s?.hOverL ?? null);
             return (
               <span style={{ color: '#34d399', fontSize: '0.8rem' }}>
-                {r.hOverL !== null
-                  ? `✓ accepted · h/L ${r.hOverL.toFixed(4)} · AP% ${r.apexPositionPercent!.toFixed(1)}`
-                  : `✓ accepted · h/L ${(r.chordLengthPx > 0 ? r.heightPx / r.chordLengthPx : 0).toFixed(4)} (px)`
+                {hOverLVal !== null
+                  ? `✓ accepted · h/L ${hOverLVal.toFixed(4)}`
+                  : r ? `✓ accepted · h/L ${(r.chordLengthPx > 0 ? r.heightPx / r.chordLengthPx : 0).toFixed(4)} (px)` : '✓ accepted'
                 }
               </span>
             );
@@ -155,7 +183,7 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
         </div>
 
         {/* Instruction */}
-        {activeImage && !accepted[activeImage.imageId] && (
+        {activeImage && !isAccepted(activeImage.imageId) && (
           <p style={{ margin: 0, color: '#6b7280', fontSize: '0.8rem' }}>
             Click <strong style={{ color: '#60a5fa' }}>C</strong> (cuticle midpoint) →{' '}
             <strong style={{ color: '#60a5fa' }}>F</strong> (free-edge midpoint) →{' '}
@@ -194,22 +222,32 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
                 </tr>
               </thead>
               <tbody>
-                {sorted.filter(img => accepted[img.imageId]).map(img => {
+                {sorted.filter(img => isAccepted(img.imageId)).map(img => {
                   const r = accepted[img.imageId];
-                  const hOverLPx = r.chordLengthPx > 0 ? r.heightPx / r.chordLengthPx : 0;
+                  const s = restored[img.imageId];
+                  const clPx = r?.chordLengthPx ?? s?.chordLengthPx ?? 0;
+                  const hPx = r?.heightPx ?? s?.heightPx ?? 0;
+                  const hOverLPx = clPx > 0 ? hPx / clPx : 0;
                   return (
                     <tr key={img.imageId}>
                       <td style={tdS}>{img.hand}</td>
                       <td style={tdS}>{img.finger}</td>
                       <td style={{ ...tdS, color: '#34d399', fontWeight: 600 }}>
-                        {r.lengthMm !== null ? r.lengthMm.toFixed(2) : '—'}
+                        {fmtNum(r?.lengthMm ?? s?.lengthMm)}
                       </td>
-                      <td style={tdS}>{r.heightMm !== null ? r.heightMm.toFixed(2) : '—'}</td>
+                      <td style={tdS}>{fmtNum(r?.heightMm ?? s?.heightMm)}</td>
                       <td style={{ ...tdS, color: '#34d399', fontWeight: 600 }}>
-                        {r.hOverL !== null ? r.hOverL.toFixed(4) : '—'}
+                        {fmtNum(r?.hOverL ?? s?.hOverL, 4)}
                       </td>
                       <td style={{ ...tdS, color: '#a78bfa' }}>
-                        {r.apexPositionPercent !== null ? r.apexPositionPercent.toFixed(1) + '%' : '—'}
+                        {/* Same restored-row case as the others: `r` is undefined
+                            for a measurement read back from storage. */}
+                        {(() => {
+                          const v = r?.apexPositionPercent ?? s?.apexPositionPercent;
+                          return typeof v === 'number' && Number.isFinite(v)
+                            ? `${v.toFixed(1)}%`
+                            : '—';
+                        })()}
                       </td>
                       <td style={{ ...tdS, color: '#6b7280' }}>{hOverLPx.toFixed(4)}</td>
                     </tr>
@@ -219,6 +257,31 @@ export function LongitudinalWorkspace({ sessionId, clientName, images }: Props) 
             </table>
           </section>
         )}
+        {activeImage && !isAccepted(activeImage.imageId) && (
+          <UnusableControl
+            sessionId={sessionId}
+            captureImageId={activeImage.imageId}
+            stage="longitudinal"
+            fingerLabel={`${activeImage.hand} ${activeImage.finger}`}
+            marked={unusable[activeImage.imageId] ?? null}
+            onChange={(next) =>
+              setUnusable((prev) => {
+                const copy = { ...prev };
+                if (next) copy[activeImage.imageId] = next;
+                else delete copy[activeImage.imageId];
+                return copy;
+              })
+            }
+          />
+        )}
+
+        <StageComplete
+          stage="longitudinal"
+          sessionId={sessionId}
+          clientId={clientId}
+          completedCount={acceptedCount + unusableCount}
+          totalCount={total}
+        />
       </main>
     </div>
   );

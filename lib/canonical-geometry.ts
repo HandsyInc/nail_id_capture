@@ -20,17 +20,43 @@ export const ALL_FIELDS = [...REQUIRED_FIELDS, "h_c"] as const;
 export const PREFILLABLE_FIELDS = ["Wmax_mm", "h_c"] as const;
 
 /**
- * Fields that only ever come from the founder's Fiji / Human Geometry Card
- * work on the same top-down image — the app has no persisted, engine-grade
- * source for these. Chord's `length_mm` is a different (MRR) construct and
- * must never be mapped into L_mm; W(z) pixel output must never be converted
- * into W25-W100 automatically.
+ * Fields that are never auto-filled during prefill.
+ *
+ * Chord's `length_mm` is an MRR long-axis — a different construct — and must
+ * never be mapped into L_mm. That prohibition is absolute.
+ *
+ * W25–W100 are no longer strictly card-only: they are retention percentages
+ * of the finger's own sampled maximum, so they can be derived exactly from
+ * the saved W(z) pixel widths with no calibration (see lib/measure/wz-derive.ts).
+ * They remain in this list because `createAndPrefillDraft` must still never
+ * populate them — the derivation reaches the draft only through an explicit
+ * founder "Apply derived W(z)" action, reviewed first, and lands with
+ * provenance DERIVED_WZ.
  */
 export const FOUNDER_ONLY_FIELDS = ["L_mm", "W25", "W50", "W75", "W100"] as const;
 
 export type FieldProvenance =
   | "PREFILLED_CHORD"
   | "PREFILLED_TRANSVERSE"
+  /**
+   * W25–W100 derived from the founder's saved W(z) clicks as retention
+   * percentages of the finger's own sampled maximum
+   * (station_px ÷ max(W25..W100_px) × 100). Scale-free, so no calibration
+   * is involved. Only ever set by an explicit founder "Apply" action —
+   * never during prefill. See lib/measure/wz-derive.ts.
+   */
+  | "DERIVED_WZ"
+  /**
+   * L_mm derived from the founder's saved W(z) cuticle (A) and free-edge (B)
+   * clicks: |H·A − H·B| × (D−h)/D, using the orientation-corrected
+   * calibration-card transform. This is the card-calibrated cuticle-to-tip
+   * construct — never the chord route's MRR `length_mm`.
+   *
+   * Physically validated on ZZ Stacey Test 02: L Thumb 12.61 vs 12.5 ruler,
+   * L Index 11.49 vs 11.4 ruler (~1% high). Only ever set by an explicit
+   * founder "Apply" action. See lib/measure/wz-derive.ts.
+   */
+  | "DERIVED_LENGTH"
   | "FOUNDER_ENTERED"
   /** Finger is unavailable (e.g. injured / capture excluded) — never sent to
    * the engine, never counted against completeness, always shown as

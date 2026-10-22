@@ -356,9 +356,16 @@ export function ChordCanvas({ captureImageId, sessionId, imageUrl, onAccepted }:
               {/* ① pixel MRR */}
               <DiagRow
                 label="① MRR width  (px, before H)"
-                value={phase.result.diag.mrr_width_px !== null
-                  ? `${phase.result.diag.mrr_width_px!.toFixed(1)} px   ×   ${phase.result.diag.mrr_length_px!.toFixed(1)} px`
-                  : 'not returned by service'}
+                // Both fields are checked, not just the first. Guarding only
+                // the width let a null LENGTH through into .toFixed() — the
+                // `!` assertions silenced TypeScript and compile to nothing,
+                // so the panel crashed at runtime on an otherwise valid 200.
+                value={
+                  phase.result.diag.mrr_width_px !== null &&
+                  phase.result.diag.mrr_length_px !== null
+                    ? `${phase.result.diag.mrr_width_px.toFixed(1)} px   ×   ${phase.result.diag.mrr_length_px.toFixed(1)} px`
+                    : 'not returned by service'
+                }
               />
 
               {/* ② scale */}
@@ -370,10 +377,22 @@ export function ChordCanvas({ captureImageId, sessionId, imageUrl, onAccepted }:
               {/* ③ post-H pre-depth */}
               <DiagRow
                 label="③ MRR width  (mm after H, before depth)"
-                value={phase.result.diag.mrr_width_raw_mm !== null
-                  ? `${phase.result.diag.mrr_width_raw_mm!.toFixed(4)} mm   ×   ${phase.result.diag.mrr_length_raw_mm!.toFixed(4)} mm`
-                  : 'not returned by service'}
-                highlight={phase.result.diag.mrr_width_raw_mm !== null}
+                // Same defect as ①, and this is the one that actually fired:
+                // the service returns mrr_width_raw_mm but has no
+                // mrr_length_raw_mm at all, so the unguarded second
+                // .toFixed(4) threw on every successful measurement.
+                value={
+                  phase.result.diag.mrr_width_raw_mm !== null &&
+                  phase.result.diag.mrr_length_raw_mm !== null
+                    ? `${phase.result.diag.mrr_width_raw_mm.toFixed(4)} mm   ×   ${phase.result.diag.mrr_length_raw_mm.toFixed(4)} mm`
+                    : 'not returned by service'
+                }
+                // Highlight only when a value is actually shown, so the row
+                // is not emphasised while reading "not returned by service".
+                highlight={
+                  phase.result.diag.mrr_width_raw_mm !== null &&
+                  phase.result.diag.mrr_length_raw_mm !== null
+                }
               />
 
               {/* ③b cross-check */}

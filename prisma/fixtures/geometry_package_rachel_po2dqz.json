@@ -1,0 +1,626 @@
+{
+  "_note": "READ-ONLY export. RAW widthData + icData as stored. Wmax_mm := widthData.chordMeasurements[HF].width_mm (authoritative); do NOT use icData.chordWidthMm.",
+  "exportedAt": "2026-07-24T14:42:03.047Z",
+  "participant": "Rachel",
+  "geometryPackageId": "cmrqhitet000dwd8zj5zmnbjd",
+  "handsyFitId": "cmrqhitd9000cwd8zv65phwb3",
+  "captureSessionId": "cmrqhisy80001wd8z4jpo2dqz",
+  "captureLinkToken_sha256": {
+    "sha256": "3aa3595d04693a692a64c7edc9f68893f741c74cc22fe85fd92db138c72d02eb",
+    "prefix": "rach…"
+  },
+  "captureSessionType": "INITIAL",
+  "version": 1,
+  "isCurrent": true,
+  "pipelineVersion": "founder-measure-v1",
+  "completeness": {
+    "width_fingers": 10,
+    "ic_fingers": 10
+  },
+  "widthData": {
+    "chordMeasurements": {
+      "LEFT_RING": {
+        "width_mm": 8.25
+      },
+      "LEFT_INDEX": {
+        "width_mm": 8.39
+      },
+      "LEFT_PINKY": {
+        "width_mm": 6.29
+      },
+      "LEFT_THUMB": {
+        "width_mm": 11.37
+      },
+      "RIGHT_RING": {
+        "width_mm": 8.47
+      },
+      "LEFT_MIDDLE": {
+        "width_mm": 8.85
+      },
+      "RIGHT_INDEX": {
+        "width_mm": 8.28
+      },
+      "RIGHT_PINKY": {
+        "width_mm": 6.69
+      },
+      "RIGHT_THUMB": {
+        "width_mm": 11.25
+      },
+      "RIGHT_MIDDLE": {
+        "width_mm": 9.57
+      }
+    }
+  },
+  "icData": {
+    "icMeasurements": {
+      "LEFT_RING": {
+        "hand": "LEFT",
+        "icMm": 19.195656008315297,
+        "apexPx": {
+          "x": 341.09994648908975,
+          "y": 725.3818498018427
+        },
+        "finger": "RING",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.11292701958263167,
+        "sagittaMm": 0.9316479115567112,
+        "sagittaPx": 8.513220592092413,
+        "acceptedAt": "2026-07-18T14:53:39.003Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:53:39.003Z",
+        "chordWidthMm": 8.25,
+        "chordLengthPx": 75.38692355077224,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 341.09994648908975,
+            "y": 725.3818498018427
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.239,
+              "peakScore": 253.2,
+              "peakArcScore": 0.08,
+              "fractionOfPeak": 0.36
+            },
+            "score": 90.3,
+            "value": {
+              "x": 345.46940662699006,
+              "y": 751.8004076901676
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 26.77746034999352
+        },
+        "captureImageId": "cmrqhit3x0005wd8zfccqh761",
+        "regionBlurScore": 1490,
+        "chordEndpointsPx": [
+          {
+            "x": 304.1132053035258,
+            "y": 745.930001170549
+          },
+          {
+            "x": 376.03186871990016,
+            "y": 723.3270346649721
+          }
+        ]
+      },
+      "LEFT_INDEX": {
+        "hand": "LEFT",
+        "icMm": 48.89881497925078,
+        "apexPx": {
+          "x": 349.319222308104,
+          "y": 710.9981438437484
+        },
+        "finger": "INDEX",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.043215131598857454,
+        "sagittaMm": 0.36257495411441404,
+        "sagittaPx": 3.0204808169112094,
+        "acceptedAt": "2026-07-18T14:53:16.413Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:53:16.413Z",
+        "chordWidthMm": 8.39,
+        "chordLengthPx": 69.89405574299042,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 349.319222308104,
+            "y": 710.9981438437484
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.086,
+              "peakScore": 394.1,
+              "peakArcScore": 0.086,
+              "fractionOfPeak": 1
+            },
+            "score": 394.1,
+            "value": {
+              "x": 351.19764728070606,
+              "y": 720.0777730854717
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 9.271900967161583
+        },
+        "captureImageId": "cmrqhit1c0003wd8zohr3ygnx",
+        "regionBlurScore": 1171,
+        "chordEndpointsPx": [
+          {
+            "x": 316.4421190320471,
+            "y": 713.052958980619
+          },
+          {
+            "x": 386.3059634936679,
+            "y": 715.1077741174896
+          }
+        ]
+      },
+      "LEFT_PINKY": {
+        "hand": "LEFT",
+        "icMm": 11.071631824895189,
+        "apexPx": {
+          "x": 302.0583863487723,
+          "y": 721.2722195281015
+        },
+        "finger": "PINKY",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.15582425033315425,
+        "sagittaMm": 0.9801345345955402,
+        "sagittaPx": 8.232074558709401,
+        "acceptedAt": "2026-07-18T14:53:47.113Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:53:47.113Z",
+        "chordWidthMm": 6.29,
+        "chordLengthPx": 52.8292261384805,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 302.0583863487723,
+            "y": 721.2722195281015
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.265,
+              "peakScore": 441.7,
+              "peakArcScore": 0.076,
+              "fractionOfPeak": 0.32
+            },
+            "score": 143.4,
+            "value": {
+              "x": 306.3530114208785,
+              "y": 743.1049036808919
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 22.251065184064096
+        },
+        "captureImageId": "cmrqhit580006wd8zblbdg7o7",
+        "regionBlurScore": 1173,
+        "chordEndpointsPx": [
+          {
+            "x": 277.4005588917296,
+            "y": 735.6559254861958
+          },
+          {
+            "x": 328.77103276056846,
+            "y": 723.3270346649721
+          }
+        ]
+      },
+      "LEFT_THUMB": {
+        "hand": "LEFT",
+        "icMm": 45.650830109943946,
+        "apexPx": {
+          "x": 314.38730007729356,
+          "y": 696.614437885654
+        },
+        "finger": "THUMB",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.06326292378276721,
+        "sagittaMm": 0.719299443410063,
+        "sagittaPx": 7.803963204743307,
+        "acceptedAt": "2026-07-18T14:52:59.155Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:52:59.155Z",
+        "chordWidthMm": 11.37,
+        "chordLengthPx": 123.35761198044887,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 314.38730007729356,
+            "y": 696.614437885654
+          },
+          "acceptedProposal": null,
+          "computerProposal": null,
+          "correctionMagnitude": null
+        },
+        "captureImageId": "cmrqhiszs0002wd8z988itoye",
+        "regionBlurScore": 166,
+        "chordEndpointsPx": [
+          {
+            "x": 240.41381770616567,
+            "y": 706.8885135700071
+          },
+          {
+            "x": 363.7029549913788,
+            "y": 702.7788832962659
+          }
+        ]
+      },
+      "RIGHT_RING": {
+        "hand": "RIGHT",
+        "icMm": 11.611622215379873,
+        "apexPx": {
+          "x": 199.93274295711822,
+          "y": 783.609154786632
+        },
+        "finger": "RING",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.21657449477779772,
+        "sagittaMm": 1.8343859707679466,
+        "sagittaPx": 17.999999999999957,
+        "acceptedAt": "2026-07-18T14:54:28.708Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:54:28.708Z",
+        "chordWidthMm": 8.47,
+        "chordLengthPx": 83.11227976529598,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 199.93274295711822,
+            "y": 783.609154786632
+          },
+          "acceptedProposal": true,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.217,
+              "peakScore": 108,
+              "peakArcScore": 0.217,
+              "fractionOfPeak": 1
+            },
+            "score": 108,
+            "value": {
+              "x": 199.93274295711822,
+              "y": 783.609154786632
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 0
+        },
+        "captureImageId": "cmrqhitaj000awd8zgr6u86mi",
+        "regionBlurScore": 1120,
+        "chordEndpointsPx": [
+          {
+            "x": 156.16624056127,
+            "y": 795.2455644554439
+          },
+          {
+            "x": 238.35899875141212,
+            "y": 807.5744552766675
+          }
+        ]
+      },
+      "LEFT_MIDDLE": {
+        "hand": "LEFT",
+        "icMm": 17.540511356601915,
+        "apexPx": {
+          "x": 355.4836791723646,
+          "y": 696.614437885654
+        },
+        "finger": "MIDDLE",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.13538436538604012,
+        "sagittaMm": 1.198151633666455,
+        "sagittaPx": 10.030296022075198,
+        "acceptedAt": "2026-07-18T14:53:29.931Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:53:29.931Z",
+        "chordWidthMm": 8.85,
+        "chordLengthPx": 74.08755060803684,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 355.4836791723646,
+            "y": 696.614437885654
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.081,
+              "peakScore": 381.2,
+              "peakArcScore": 0.081,
+              "fractionOfPeak": 1
+            },
+            "score": 381.2,
+            "value": {
+              "x": 351.0412217616042,
+              "y": 700.8977514165257
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 6.1710779163909955
+        },
+        "captureImageId": "cmrqhit2l0004wd8za4ctge5o",
+        "regionBlurScore": 1351,
+        "chordEndpointsPx": [
+          {
+            "x": 314.38730007729356,
+            "y": 708.9433287068778
+          },
+          {
+            "x": 388.36078244842145,
+            "y": 704.8336984331365
+          }
+        ]
+      },
+      "RIGHT_INDEX": {
+        "hand": "RIGHT",
+        "icMm": 18.427085587801717,
+        "apexPx": {
+          "x": 203.42707652060173,
+          "y": 805.5196401397969
+        },
+        "finger": "INDEX",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.11866158204470635,
+        "sagittaMm": 0.9825178993301685,
+        "sagittaPx": 10.6645161311059,
+        "acceptedAt": "2026-07-18T14:54:06.324Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:54:06.324Z",
+        "chordWidthMm": 8.28,
+        "chordLengthPx": 89.87336884728192,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 203.42707652060173,
+            "y": 805.5196401397969
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.401,
+              "peakScore": 95.8,
+              "peakArcScore": 0.111,
+              "fractionOfPeak": 0.35
+            },
+            "score": 33.2,
+            "value": {
+              "x": 206.92952124592625,
+              "y": 780.4010318427183
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "low"
+          },
+          "correctionMagnitude": 25.361616703909455
+        },
+        "captureImageId": "cmrqhit7v0008wd8zl1yv43dz",
+        "regionBlurScore": 886,
+        "chordEndpointsPx": [
+          {
+            "x": 156.16624056127,
+            "y": 807.5744552766675
+          },
+          {
+            "x": 244.52345561567276,
+            "y": 824.0129763716325
+          }
+        ]
+      },
+      "RIGHT_PINKY": {
+        "hand": "RIGHT",
+        "icMm": 10.618405170901053,
+        "apexPx": {
+          "x": 168.49515428979132,
+          "y": 789.0811190448319
+        },
+        "finger": "PINKY",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.17731926428026598,
+        "sagittaMm": 1.1862658780349793,
+        "sagittaPx": 11.347895911310843,
+        "acceptedAt": "2026-07-18T14:54:46.524Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:54:46.524Z",
+        "chordWidthMm": 6.69,
+        "chordLengthPx": 63.99697154943453,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 168.49515428979132,
+            "y": 789.0811190448319
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.188,
+              "peakScore": 272.7,
+              "peakArcScore": 0.094,
+              "fractionOfPeak": 0.79
+            },
+            "score": 214.3,
+            "value": {
+              "x": 168.62363302300278,
+              "y": 788.4384019290472
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 0.6554327393487152
+        },
+        "captureImageId": "cmrqhitbx000bwd8zfhjq9fif",
+        "regionBlurScore": 738,
+        "chordEndpointsPx": [
+          {
+            "x": 135.6180510137345,
+            "y": 797.3003795923145
+          },
+          {
+            "x": 199.31743861109462,
+            "y": 803.4648250029263
+          }
+        ]
+      },
+      "RIGHT_THUMB": {
+        "hand": "RIGHT",
+        "icMm": 39.47126526072012,
+        "apexPx": {
+          "x": 252.742731434687,
+          "y": 807.5744552766675
+        },
+        "finger": "THUMB",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.07276339475600341,
+        "sagittaMm": 0.8185881910050383,
+        "sagittaPx": 9.471550123025665,
+        "acceptedAt": "2026-07-18T14:53:56.411Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:53:56.411Z",
+        "chordWidthMm": 11.25,
+        "chordLengthPx": 130.16916204619778,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 252.742731434687,
+            "y": 807.5744552766675
+          },
+          "acceptedProposal": null,
+          "computerProposal": null,
+          "correctionMagnitude": null
+        },
+        "captureImageId": "cmrqhit6l0007wd8zlyvnozjf",
+        "regionBlurScore": 633,
+        "chordEndpointsPx": [
+          {
+            "x": 186.9885248825733,
+            "y": 803.4648250029263
+          },
+          {
+            "x": 314.38730007729356,
+            "y": 830.1774217822443
+          }
+        ]
+      },
+      "RIGHT_MIDDLE": {
+        "hand": "RIGHT",
+        "icMm": 13.75301162074285,
+        "apexPx": {
+          "x": 219.86562815863013,
+          "y": 787.0263039079613
+        },
+        "finger": "MIDDLE",
+        "method": "SAGITTA_CLIENT_EXTRACT",
+        "arcScore": 0.2024944275080872,
+        "sagittaMm": 1.9378716712523945,
+        "sagittaPx": 20.4053561156506,
+        "acceptedAt": "2026-07-18T14:54:16.359Z",
+        "acceptedBy": "cmqstbeot0000wfcfiu637kz7",
+        "measuredAt": "2026-07-18T14:54:16.359Z",
+        "chordWidthMm": 9.57,
+        "chordLengthPx": 100.76996373065948,
+        "apexProvenance": {
+          "attemptCount": 1,
+          "founderValue": {
+            "x": 219.86562815863013,
+            "y": 787.0263039079613
+          },
+          "acceptedProposal": false,
+          "computerProposal": {
+            "extra": {
+              "arcScore": 0.218,
+              "peakScore": 52.9,
+              "peakArcScore": 0.198,
+              "fractionOfPeak": 0.35
+            },
+            "score": 18.3,
+            "value": {
+              "x": 223.84506705581492,
+              "y": 785.592758040526
+            },
+            "method": "PERP_BISECTOR_GRADIENT",
+            "confidence": "high"
+          },
+          "correctionMagnitude": 4.229773952644305
+        },
+        "captureImageId": "cmrqhit970009wd8zzld55haq",
+        "regionBlurScore": 939,
+        "chordEndpointsPx": [
+          {
+            "x": 172.60479219929843,
+            "y": 805.5196401397969
+          },
+          {
+            "x": 273.29092098222253,
+            "y": 809.6292704135382
+          }
+        ]
+      }
+    }
+  },
+  "sessionImages": {
+    "TOP_DOWN": [],
+    "TRANSVERSE": [
+      {
+        "id": "cmrqhiszs0002wd8z988itoye",
+        "hand": "LEFT",
+        "finger": "THUMB"
+      },
+      {
+        "id": "cmrqhit1c0003wd8zohr3ygnx",
+        "hand": "LEFT",
+        "finger": "INDEX"
+      },
+      {
+        "id": "cmrqhit2l0004wd8za4ctge5o",
+        "hand": "LEFT",
+        "finger": "MIDDLE"
+      },
+      {
+        "id": "cmrqhit3x0005wd8zfccqh761",
+        "hand": "LEFT",
+        "finger": "RING"
+      },
+      {
+        "id": "cmrqhit580006wd8zblbdg7o7",
+        "hand": "LEFT",
+        "finger": "PINKY"
+      },
+      {
+        "id": "cmrqhit6l0007wd8zlyvnozjf",
+        "hand": "RIGHT",
+        "finger": "THUMB"
+      },
+      {
+        "id": "cmrqhit7v0008wd8zl1yv43dz",
+        "hand": "RIGHT",
+        "finger": "INDEX"
+      },
+      {
+        "id": "cmrqhit970009wd8zzld55haq",
+        "hand": "RIGHT",
+        "finger": "MIDDLE"
+      },
+      {
+        "id": "cmrqhitaj000awd8zgr6u86mi",
+        "hand": "RIGHT",
+        "finger": "RING"
+      },
+      {
+        "id": "cmrqhitbx000bwd8zfhjq9fif",
+        "hand": "RIGHT",
+        "finger": "PINKY"
+      }
+    ],
+    "LONGITUDINAL": []
+  }
+}

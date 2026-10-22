@@ -5,6 +5,11 @@ import {
   type MeasurementProvenance,
   buildPointProvenance,
 } from '@/lib/measure/provenance';
+import {
+  displayRotationFor,
+  labelAnchor,
+  toImagePoint,
+} from '@/lib/measure/image-orientation';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -204,12 +209,35 @@ function nearPoint(a: Point, b: Point, r: number): boolean {
 // Coordinate helper (module-level — captures nothing from closure)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Longitudinal captures are shot with the phone rotated 180°, so the stored
+ * pixels are upside down by design. The capture-review grid already uprights
+ * them; this workspace now does the same, via the shared policy so the two
+ * cannot drift apart. /measure/longitudinal only ever loads imageType
+ * LONGITUDINAL.
+ */
+const DISPLAY_ROTATION = displayRotationFor('LONGITUDINAL');
+
+/**
+ * Pointer position → ORIGINAL image pixel coordinates.
+ *
+ * The 180° uprighting is a CSS transform on the <canvas> element, so the
+ * backing store — and therefore every getImageData() read, every drawn
+ * landmark, and every coordinate persisted through
+ * /api/measure/longitudinal/accept — stays in the original as-captured
+ * space. Only pointer input needs converting, and this is the single place
+ * it enters: mouse-down, mouse-move drags and mouse-up all route through here.
+ *
+ * A 180° rotation leaves the element's bounding box unchanged, so the
+ * client→canvas scale factors are exactly as before; only the direction flips.
+ */
 function canvasPt(e: React.MouseEvent<HTMLCanvasElement>): Point {
   const canvas = e.currentTarget, rect = canvas.getBoundingClientRect();
-  return {
+  const displayPoint = {
     x: (e.clientX - rect.left) * (canvas.width  / rect.width),
     y: (e.clientY - rect.top)  * (canvas.height / rect.height),
   };
+  return toImagePoint(displayPoint, canvas.width, canvas.height, DISPLAY_ROTATION);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -227,11 +255,45 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
   const c = ctx; // alias — prevents TS closure-narrowing error on ctx
   canvas.width  = img.naturalWidth;
   canvas.height = img.naturalHeight;
+  // Backing store stays in ORIGINAL, as-captured pixel space: the image is
+  // drawn unrotated and every landmark below is positioned in those same
+  // coordinates. Uprighting is a CSS transform on the element (see
+  // DISPLAY_ROTATION at the render site), so getImageData(), the sagitta and
+  // arc math, and every persisted coordinate are untouched.
   c.drawImage(img, 0, 0);
 
   const R  = Math.max(8,  Math.round(img.naturalWidth * 0.006));
   const LW = Math.max(3,  Math.round(img.naturalWidth * 0.003));
   const F  = Math.max(22, Math.round(img.naturalWidth * 0.018));
+
+  /**
+   * Draw text so it reads upright once the canvas element is CSS-rotated.
+   *
+   * `dx`/`dy` are the offset as the founder sees it; labelAnchor flips them
+   * when the surface is rotated, and the π counter-rotation cancels the
+   * element transform so the glyphs are the right way up.
+   */
+  function drawLabel(
+    text: string,
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    font: string,
+    color: string,
+    alpha = 1,
+  ) {
+    const anchor = labelAnchor(x, y, dx, dy, DISPLAY_ROTATION);
+    c.save();
+    c.translate(anchor.x, anchor.y);
+    if (DISPLAY_ROTATION !== 0) c.rotate(Math.PI);
+    c.font        = font;
+    c.fillStyle   = color;
+    c.globalAlpha = alpha;
+    c.fillText(text, 0, 0);
+    c.restore();
+    c.globalAlpha = 1;
+  }
 
   function solidDot(p: Point, color: string, label?: string) {
     c.beginPath();
@@ -244,11 +306,7 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
     c.lineWidth   = 2;
     c.stroke();
     if (label) {
-      c.font        = `bold ${F}px system-ui`;
-      c.fillStyle   = '#fff';
-      c.globalAlpha = 0.9;
-      c.fillText(label, p.x + R + 6, p.y + F * 0.35);
-      c.globalAlpha = 1;
+      drawLabel(label, p.x, p.y, R + 6, F * 0.35, `bold ${F}px system-ui`, '#fff', 0.9);
     }
   }
 
@@ -305,11 +363,17 @@ function redraw(canvas: HTMLCanvasElement, img: HTMLImageElement, phase: Phase) 
 
     // Inline metric labels
     const midX = (C.x + F_pt.x) / 2, midY = (C.y + F_pt.y) / 2;
-    c.font      = `${F}px monospace`;
-    c.fillStyle = COL_CHORD;
-    c.fillText(`L ${chordLengthPx.toFixed(0)} px`, midX + 8, midY - 8);
-    c.fillStyle = COL_SAGITTA;
-    c.fillText(`h ${heightPx.toFixed(1)} px`, (A.x + foot.x) / 2 + 8, (A.y + foot.y) / 2);
+    const metricFont = `${F}px monospace`;
+    drawLabel(`L ${chordLengthPx.toFixed(0)} px`, midX, midY, 8, -8, metricFont, COL_CHORD);
+    drawLabel(
+      `h ${heightPx.toFixed(1)} px`,
+      (A.x + foot.x) / 2,
+      (A.y + foot.y) / 2,
+      8,
+      0,
+      metricFont,
+      COL_SAGITTA,
+    );
   }
 }
 
@@ -701,6 +765,9 @@ export function LongitudinalCanvas({
             borderRadius: '6px',
             userSelect:   'none',
             cursor,
+            // Display-only uprighting, matching the capture-review grid.
+            // The backing store stays in original pixel space — see redraw().
+            transform: DISPLAY_ROTATION === 0 ? undefined : `rotate(${DISPLAY_ROTATION}deg)`,
           }}
         />
       </div>

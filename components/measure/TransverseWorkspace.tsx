@@ -2,6 +2,9 @@
 
 import { useCallback, useState } from 'react';
 import { TransverseCanvas, type ICResult } from './TransverseCanvas';
+import { StageComplete } from './StageComplete';
+import { UnusableControl } from './UnusableControl';
+import type { UnusableMarks, RestoredMeasurements } from '@/lib/measure/unusable-server';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -23,8 +26,13 @@ export type TransverseImageMeta = {
 
 type Props = {
   sessionId:  string;
+  clientId:   string;
   clientName: string;
   images:     TransverseImageMeta[];
+  /** Unusable marks already recorded for this stage, keyed by imageId. */
+  initialUnusable?: UnusableMarks;
+  /** Measurements already accepted for this stage, keyed by imageId. */
+  initialAccepted?: RestoredMeasurements;
 };
 
 type AcceptedMap = Record<string, ICResult>;  // keyed by imageId
@@ -33,8 +41,14 @@ type AcceptedMap = Record<string, ICResult>;  // keyed by imageId
 // Sorting
 // ---------------------------------------------------------------------------
 
-const FINGER_ORDER = ['INDEX', 'MIDDLE', 'RING', 'PINKY'];
+const FINGER_ORDER = ['THUMB', 'INDEX', 'MIDDLE', 'RING', 'PINKY'];
 const HAND_ORDER   = ['LEFT',  'RIGHT'];
+
+/** Restored values are nullable by design — a field that was never stored
+ * renders as an em dash rather than throwing on .toFixed(). */
+function fmtNum(v: number | null | undefined, dp = 2): string {
+  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(dp) : '\u2014';
+}
 
 function sortedImages(images: TransverseImageMeta[]): TransverseImageMeta[] {
   return [...images].sort((a, b) => {
@@ -68,7 +82,14 @@ function StatusChip({ accepted }: { accepted: boolean }) {
 // Workspace
 // ---------------------------------------------------------------------------
 
-export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
+export function TransverseWorkspace({ sessionId, clientId, clientName, images, initialUnusable = {}, initialAccepted = {} }: Props) {
+  // Images the founder judged unmeasurable. No measurement is written for
+  // these; they count toward stage completion so one bad photo does not
+  // block the remaining nine fingers.
+  const [unusable, setUnusable] = useState<UnusableMarks>(initialUnusable);
+  // Accepted in an EARLIER session, read back for display. Never mutated;
+  // `accepted` holds this sitting's work and always wins.
+  const [restored] = useState<RestoredMeasurements>(initialAccepted);
   const sorted  = sortedImages(images);
   const [activeId, setActiveId] = useState(sorted[0]?.imageId ?? '');
   const [accepted, setAccepted] = useState<AcceptedMap>({});
@@ -78,13 +99,18 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
   const handleAccepted = useCallback(
     (imageId: string, result: ICResult) => {
       setAccepted(prev => ({ ...prev, [imageId]: result }));
-      const next = sorted.find(img => img.imageId !== imageId && !accepted[img.imageId]);
+      const next = sorted.find(img => img.imageId !== imageId && !isAccepted(img.imageId));
       if (next) setActiveId(next.imageId);
     },
     [sorted, accepted],
   );
 
-  const acceptedCount = Object.keys(accepted).length;
+  const isAccepted = (id?: string) => Boolean(id && (accepted[id] || restored[id]));
+  const acceptedCount = new Set([
+    ...Object.keys(accepted),
+    ...Object.keys(restored),
+  ]).size;
+  const unusableCount = Object.keys(unusable).length;
   const total         = sorted.length;
 
   return (
@@ -100,7 +126,7 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
 
         {sorted.map(img => {
           const isActive = img.imageId === activeId;
-          const isDone   = Boolean(accepted[img.imageId]);
+          const isDone   = isAccepted(img.imageId);
           return (
             <button
               key={img.imageId}
@@ -136,11 +162,13 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
           <h1 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
             Transverse IC — {activeImage ? fullLabel(activeImage) : ''}
           </h1>
-          {activeImage && accepted[activeImage.imageId] && (() => {
+          {activeImage && isAccepted(activeImage.imageId) && (() => {
             const r = accepted[activeImage.imageId];
+            const s = restored[activeImage.imageId];
+            const icMmVal = r ? r.icMm : (s?.icMm ?? null);
             return (
               <span style={{ color: '#34d399', fontSize: '0.8rem' }}>
-                {r.icMm !== null ? `✓ accepted · IC ${r.icMm.toFixed(2)} mm` : `✓ accepted · ${r.icPx.toFixed(1)} px`}
+                {icMmVal !== null ? `✓ accepted · IC ${icMmVal.toFixed(2)} mm` : r ? `✓ accepted · ${fmtNum(r?.icPx, 1)} px` : '✓ accepted'}
               </span>
             );
           })()}
@@ -157,7 +185,7 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
         </div>
 
         {/* Instruction */}
-        {activeImage && !accepted[activeImage.imageId] && (
+        {activeImage && !isAccepted(activeImage.imageId) && (
           <p style={{ margin: 0, color: '#6b7280', fontSize: '0.8rem' }}>
             Click <strong style={{ color: '#60a5fa' }}>P1</strong> (left edge) → <strong style={{ color: '#60a5fa' }}>P2</strong> (right edge) → <strong style={{ color: '#34d399' }}>apex</strong> (highest point of curve).
           </p>
@@ -195,19 +223,22 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {sorted.filter(img => accepted[img.imageId]).map(img => {
+                {sorted.filter(img => isAccepted(img.imageId)).map(img => {
                   const r = accepted[img.imageId];
+                  const s = restored[img.imageId];
                   return (
                     <tr key={img.imageId}>
                       <td style={tdS}>{img.hand}</td>
                       <td style={tdS}>{img.finger}</td>
                       <td style={{ ...tdS, color: '#34d399', fontWeight: 600 }}>
-                        {r.icMm !== null ? r.icMm.toFixed(2) : '—'}
+                        {fmtNum(r?.icMm ?? s?.icMm)}
                       </td>
-                      <td style={tdS}>{r.chordWidthMm !== null ? r.chordWidthMm.toFixed(2) : '—'}</td>
-                      <td style={tdS}>{r.sagittaMm    !== null ? r.sagittaMm.toFixed(2)    : '—'}</td>
-                      <td style={{ ...tdS, color: '#a78bfa' }}>{r.icPx.toFixed(1)}</td>
-                      <td style={{ ...tdS, color: '#6b7280' }}>{r.arcScore.toFixed(3)}</td>
+                      <td style={tdS}>{fmtNum(r?.chordWidthMm ?? s?.chordWidthMm)}</td>
+                      <td style={tdS}>{fmtNum(r?.sagittaMm ?? s?.sagittaMm)}</td>
+                      {/* icPx is derived at measure time and never persisted, so a
+                          restored row has none. Guarded, not derived — renders "—". */}
+                      <td style={{ ...tdS, color: '#a78bfa' }}>{fmtNum(r?.icPx, 1)}</td>
+                      <td style={{ ...tdS, color: '#6b7280' }}>{fmtNum(r?.arcScore ?? s?.arcScore, 3)}</td>
                     </tr>
                   );
                 })}
@@ -215,6 +246,31 @@ export function TransverseWorkspace({ sessionId, clientName, images }: Props) {
             </table>
           </section>
         )}
+        {activeImage && !isAccepted(activeImage.imageId) && (
+          <UnusableControl
+            sessionId={sessionId}
+            captureImageId={activeImage.imageId}
+            stage="transverse"
+            fingerLabel={`${activeImage.hand} ${activeImage.finger}`}
+            marked={unusable[activeImage.imageId] ?? null}
+            onChange={(next) =>
+              setUnusable((prev) => {
+                const copy = { ...prev };
+                if (next) copy[activeImage.imageId] = next;
+                else delete copy[activeImage.imageId];
+                return copy;
+              })
+            }
+          />
+        )}
+
+        <StageComplete
+          stage="transverse"
+          sessionId={sessionId}
+          clientId={clientId}
+          completedCount={acceptedCount + unusableCount}
+          totalCount={total}
+        />
       </main>
     </div>
   );

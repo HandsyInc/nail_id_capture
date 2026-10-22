@@ -78,6 +78,7 @@ export function emptyMeasurementState(): ImageMeasurementState {
     pointA: null,
     pointB: null,
     sidewalls: {
+      z0:   { left: null, right: null },
       z25:  { left: null, right: null },
       z50:  { left: null, right: null },
       z75:  { left: null, right: null },
@@ -510,6 +511,7 @@ export function WzCanvas({
       const next: ImageMeasurementState = {
         ...state,
         sidewalls: {
+          z0:   { ...state.sidewalls.z0   },
           z25:  { ...state.sidewalls.z25  },
           z50:  { ...state.sidewalls.z50  },
           z75:  { ...state.sidewalls.z75  },

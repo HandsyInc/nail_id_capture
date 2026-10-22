@@ -5,6 +5,7 @@ import { WzCanvas, emptyMeasurementState, imageStatus, type ImageMeasurementStat
 import { WzMinimap } from './WzMinimap';
 import { SessionSummary } from './SessionSummary';
 import { TOTAL_STEPS, CLICK_SEQUENCE, stepPrompt } from '@/lib/measure/wz-geometry';
+import { StageComplete } from './StageComplete';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -20,6 +21,7 @@ export type ImageMeta = {
 
 type Props = {
   sessionId:  string;
+  clientId:   string;
   clientName: string;
   images:     ImageMeta[];
 };
@@ -71,6 +73,7 @@ function MeasurementTable({ state }: { state: ImageMeasurementState }) {
 
   const rows: [string, string][] = [
     ['L px',      fmt(r?.L_px)],
+    ['W0 px',     fmt(r?.W0_px)],
     ['W25 px',    fmt(r?.W25_px)],
     ['W50 px',    fmt(r?.W50_px)],
     ['W75 px',    fmt(r?.W75_px)],
@@ -98,13 +101,15 @@ function MeasurementTable({ state }: { state: ImageMeasurementState }) {
 // Main workspace
 // ---------------------------------------------------------------------------
 
-export function WzSessionWorkspace({ sessionId, clientName, images }: Props) {
+export function WzSessionWorkspace({ sessionId, clientId, clientName, images }: Props) {
   const sorted = sortedImages(images);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [measurements, setMeasurements] = useState<Record<string, ImageMeasurementState>>({});
   const [naturalSizes, setNaturalSizes] = useState<Record<string, { w: number; h: number }>>({});
   const [showSummary,  setShowSummary]  = useState(false);
+  /** Fingers persisted to the session on the last successful save. */
+  const [savedCount, setSavedCount] = useState(0);
 
   const current      = sorted[currentIndex];
   const currentState = measurements[current?.imageId] ?? emptyMeasurementState();
@@ -134,6 +139,7 @@ export function WzSessionWorkspace({ sessionId, clientName, images }: Props) {
       step:   prev,
       result: null,
       sidewalls: {
+        z0:   { ...s.sidewalls.z0   },
         z25:  { ...s.sidewalls.z25  },
         z50:  { ...s.sidewalls.z50  },
         z75:  { ...s.sidewalls.z75  },
@@ -210,6 +216,24 @@ export function WzSessionWorkspace({ sessionId, clientName, images }: Props) {
         </div>
       </div>
 
+      {/* ── Stage completion + handoff ── */}
+      {completedCount >= images.length && images.length > 0 && (
+        <div className="px-4 shrink-0">
+          <StageComplete
+            stage="wz"
+            sessionId={sessionId}
+            clientId={clientId}
+            completedCount={completedCount}
+            totalCount={images.length}
+            note={
+              savedCount < completedCount
+                ? 'Not yet saved to this session — open Summary and press "Save to session" before leaving, or these clicks are lost on refresh.'
+                : undefined
+            }
+          />
+        </div>
+      )}
+
       {/* ── Session summary panel ── */}
       {showSummary && (
         <div className="border-b border-gray-800 bg-gray-900/60 px-4 py-4 shrink-0">
@@ -217,6 +241,8 @@ export function WzSessionWorkspace({ sessionId, clientName, images }: Props) {
             sessionId={sessionId}
             images={images}
             measurements={measurements}
+            naturalSizes={naturalSizes}
+            onSaved={setSavedCount}
           />
         </div>
       )}

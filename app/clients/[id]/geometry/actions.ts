@@ -4,6 +4,15 @@ import { revalidatePath } from "next/cache";
 import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
 import { runFrozenEngine, type EngineFingerValues } from "@/lib/engine-runner";
+import { canonicalKeysFor } from "@/lib/engine-embedded-participants";
+import {
+  STATION_KEYS,
+  deriveRetentions,
+  deriveLmm,
+  type WzPixels,
+  type RetentionDerivation,
+  type LmmDerivation,
+} from "@/lib/measure/wz-derive";
 import {
   HAND_FINGERS,
   ALL_FIELDS,
@@ -135,6 +144,298 @@ export async function createAndPrefillDraft(clientId: string, sessionId?: string
  * marked FOUNDER_ENTERED. Only ever touches a DRAFT row — an APPROVED
  * snapshot is immutable (call startNewDraftVersion first).
  */
+// ---------------------------------------------------------------------------
+// W(z) derivation — review, then explicit apply
+// ---------------------------------------------------------------------------
+
+export type WzReviewRow = {
+  handFinger: string;
+  hasRecord: boolean;
+  pixels: WzPixels | null;
+  retentions: RetentionDerivation | null;
+  lmm: LmmDerivation | null;
+  /** What the draft currently holds for W25–W100, for side-by-side compare. */
+  current: Record<string, { value: number | null; provenance: string | null }>;
+  currentLmm: { value: number | null; provenance: string | null } | null;
+};
+
+export type WzReview = {
+  sessionId: string | null;
+  savedRecords: number;
+  rows: WzReviewRow[];
+  derivableFingers: number;
+  lmmDerivableFingers: number;
+};
+
+/**
+ * Read-only review of what the saved W(z) clicks would produce.
+ *
+ * Derives nothing into the snapshot — this is purely what the founder looks
+ * at before deciding. L_mm is computed here for display only and is never
+ * written by applyDerivedWz.
+ */
+export async function getWzReview(clientId: string, sessionId?: string): Promise<WzReview> {
+  const { client } = await requireOwnedClient(clientId);
+
+  const session = sessionId
+    ? await prisma.captureSession.findFirst({
+        where: { id: sessionId, clientId: client.id },
+        select: { id: true },
+      })
+    : await prisma.captureSession.findFirst({
+        where: { clientId: client.id, status: "SUBMITTED" },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+
+  const snapshot = await getCurrentSnapshot(client.id);
+  const values = (snapshot?.fingerValues as unknown as FingerValuesMap) ?? {};
+
+  if (!session) {
+    return { sessionId: null, savedRecords: 0, rows: [], derivableFingers: 0, lmmDerivableFingers: 0 };
+  }
+
+  const gp = await prisma.geometryPackage.findFirst({
+    where: { captureSessionId: session.id, isCurrent: true },
+    orderBy: { version: "desc" },
+    select: { widthData: true },
+  });
+
+  const wz =
+    ((gp?.widthData as Record<string, unknown> | null)?.wzMeasurements as Record<
+      string,
+      { captureImageId?: string; landmarks?: { A?: unknown; B?: unknown }; pixels?: WzPixels }
+    >) ?? {};
+
+  // h_matrix for the same top-down images — needed only for the L_mm report.
+  const imageIds = Object.values(wz)
+    .map((r) => r?.captureImageId)
+    .filter((v): v is string => typeof v === "string");
+
+  const images = imageIds.length
+    ? await prisma.captureImage.findMany({
+        where: { id: { in: imageIds } },
+        select: { id: true, h_matrix: true },
+      })
+    : [];
+  const hById = new Map(images.map((i) => [i.id, i.h_matrix]));
+
+  let derivableFingers = 0;
+  let lmmDerivableFingers = 0;
+
+  const rows: WzReviewRow[] = HAND_FINGERS.map((hf) => {
+    const record = wz[hf];
+    const v = values[hf];
+
+    const current: WzReviewRow["current"] = {};
+    for (const key of STATION_KEYS) {
+      const entry = v?.[key];
+      current[key] = { value: entry?.value ?? null, provenance: entry?.provenance ?? null };
+    }
+
+    if (!record) {
+      return {
+        handFinger: hf,
+        hasRecord: false,
+        pixels: null,
+        retentions: null,
+        lmm: null,
+        current,
+        currentLmm: v ? { value: v.L_mm.value, provenance: v.L_mm.provenance } : null,
+      };
+    }
+
+    const retentions = deriveRetentions(record.pixels ?? {});
+    if (retentions.ok) derivableFingers++;
+
+    const lmm = deriveLmm(
+      record.landmarks?.A as { x: number; y: number } | null,
+      record.landmarks?.B as { x: number; y: number } | null,
+      record.captureImageId ? hById.get(record.captureImageId) : null,
+    );
+    if (lmm.ok) lmmDerivableFingers++;
+
+    return {
+      handFinger: hf,
+      hasRecord: true,
+      pixels: record.pixels ?? null,
+      retentions,
+      lmm,
+      current,
+      currentLmm: v ? { value: v.L_mm.value, provenance: v.L_mm.provenance } : null,
+    };
+  });
+
+  return {
+    sessionId: session.id,
+    savedRecords: Object.keys(wz).filter((k) => HAND_FINGERS.includes(k)).length,
+    rows,
+    derivableFingers,
+    lmmDerivableFingers,
+  };
+}
+
+/**
+ * Applies derived W25–W100 to the current DRAFT snapshot.
+ *
+ * Deliberate constraints:
+ *   - Refuses on an APPROVED snapshot. An approved snapshot is immutable;
+ *     the founder must start a new draft version first.
+ *   - Writes ONLY W25, W50, W75, W100. Never L_mm, never Wmax_mm (which
+ *     stays PREFILLED_CHORD), never h_c (which stays PREFILLED_TRANSVERSE).
+ *   - Never overwrites a FOUNDER_ENTERED cell unless `overwriteFounder` is
+ *     explicitly true. A founder's typed number outranks a derivation.
+ *   - Skips excluded fingers and any finger whose derivation failed.
+ */
+export async function applyDerivedWz(
+  clientId: string,
+  sessionId: string | undefined,
+  overwriteFounder: boolean = false,
+) {
+  const { client } = await requireOwnedClient(clientId);
+
+  const current = await getCurrentSnapshot(client.id);
+  if (!current) throw new Error("No draft snapshot — prefill one first.");
+  if (current.status !== "DRAFT") {
+    throw new Error(
+      "Current snapshot is APPROVED and immutable. Start a new draft version before applying derived values.",
+    );
+  }
+
+  const review = await getWzReview(client.id, sessionId);
+  if (review.savedRecords === 0) {
+    throw new Error("No saved W(z) records for this session — nothing to derive.");
+  }
+
+  const previous = current.fingerValues as unknown as FingerValuesMap;
+  const next: FingerValuesMap = { ...previous };
+
+  let applied = 0;
+  let skippedFounder = 0;
+
+  for (const row of review.rows) {
+    const prevFinger = previous[row.handFinger];
+    if (!prevFinger || isFingerExcluded(prevFinger)) continue;
+    if (!row.retentions?.ok) continue;
+
+    const entry = { ...prevFinger };
+    for (const key of STATION_KEYS) {
+      const existing = prevFinger[key];
+      if (existing?.provenance === "FOUNDER_ENTERED" && !overwriteFounder) {
+        skippedFounder++;
+        continue;
+      }
+      entry[key] = {
+        value: row.retentions.retentions[key],
+        provenance: "DERIVED_WZ",
+      };
+      applied++;
+    }
+    next[row.handFinger] = entry;
+  }
+
+  await prisma.canonicalGeometrySnapshot.update({
+    where: { id: current.id },
+    data: { fingerValues: next as unknown as object },
+  });
+
+  revalidatePath(`/clients/${client.id}/geometry`);
+  return { applied, skippedFounder };
+}
+
+/**
+ * Applies derived L_mm to the current DRAFT snapshot.
+ *
+ * Same constraints as applyDerivedWz, deliberately kept as a separate action
+ * and a separate button: L_mm goes through the calibration-card transform
+ * and the depth assumption, whereas W25–W100 are scale-free. The founder
+ * should be able to accept one without the other.
+ *
+ *   - Refuses on an APPROVED snapshot.
+ *   - Writes ONLY L_mm. Never Wmax_mm, h_c, or W25–W100.
+ *   - Never overwrites a FOUNDER_ENTERED value unless explicitly asked.
+ *   - Skips excluded fingers and any finger with no valid transform.
+ *
+ * Never sources L_mm from chord `length_mm` — that is an MRR long-axis, a
+ * different construct, and is not read anywhere in this path.
+ */
+export async function applyDerivedLmm(
+  clientId: string,
+  sessionId: string | undefined,
+  overwriteFounder: boolean = false,
+) {
+  const { client } = await requireOwnedClient(clientId);
+
+  const current = await getCurrentSnapshot(client.id);
+  if (!current) throw new Error("No draft snapshot — prefill one first.");
+  if (current.status !== "DRAFT") {
+    throw new Error(
+      "Current snapshot is APPROVED and immutable. Start a new draft version before applying derived values.",
+    );
+  }
+
+  const review = await getWzReview(client.id, sessionId);
+  if (review.lmmDerivableFingers === 0) {
+    throw new Error(
+      "No finger has a valid calibration-card transform — nothing to derive for L_mm.",
+    );
+  }
+
+  const previous = current.fingerValues as unknown as FingerValuesMap;
+  const next: FingerValuesMap = { ...previous };
+
+  let applied = 0;
+  let skippedFounder = 0;
+  let skippedNoTransform = 0;
+
+  for (const row of review.rows) {
+    const prevFinger = previous[row.handFinger];
+    if (!prevFinger || isFingerExcluded(prevFinger)) continue;
+
+    if (!row.lmm?.ok) {
+      skippedNoTransform++;
+      continue;
+    }
+
+    if (prevFinger.L_mm?.provenance === "FOUNDER_ENTERED" && !overwriteFounder) {
+      skippedFounder++;
+      continue;
+    }
+
+    next[row.handFinger] = {
+      ...prevFinger,
+      L_mm: { value: row.lmm.L_mm, provenance: "DERIVED_LENGTH" },
+    };
+    applied++;
+  }
+
+  await prisma.canonicalGeometrySnapshot.update({
+    where: { id: current.id },
+    data: { fingerValues: next as unknown as object },
+  });
+
+  revalidatePath(`/clients/${client.id}/geometry`);
+  return { applied, skippedFounder, skippedNoTransform };
+}
+
+/** Form-action wrapper — server actions bound to <form action> must return void. */
+export async function applyDerivedLmmAction(
+  clientId: string,
+  sessionId: string | undefined,
+  _formData: FormData,
+): Promise<void> {
+  await applyDerivedLmm(clientId, sessionId, false);
+}
+
+/** Form-action wrapper — server actions bound to <form action> must return void. */
+export async function applyDerivedWzAction(
+  clientId: string,
+  sessionId: string | undefined,
+  _formData: FormData,
+): Promise<void> {
+  await applyDerivedWz(clientId, sessionId, false);
+}
+
 export async function saveSnapshotDraft(clientId: string, formData: FormData) {
   const { client } = await requireOwnedClient(clientId);
 
@@ -172,9 +473,15 @@ export async function saveSnapshotDraft(clientId: string, formData: FormData) {
       } else if (
         prevEntry &&
         prevEntry.value === newValue &&
-        (prevEntry.provenance === "PREFILLED_CHORD" || prevEntry.provenance === "PREFILLED_TRANSVERSE")
+        (prevEntry.provenance === "PREFILLED_CHORD" ||
+          prevEntry.provenance === "PREFILLED_TRANSVERSE" ||
+          // Without this, saving the draft would silently re-badge every
+          // applied W(z) value as FOUNDER_ENTERED and the derivation's
+          // provenance would be lost on the next Save.
+          prevEntry.provenance === "DERIVED_WZ" ||
+          prevEntry.provenance === "DERIVED_LENGTH")
       ) {
-        // Untouched prefilled value — keep attributing it to the tool.
+        // Untouched prefilled/derived value — keep attributing it to the tool.
         entry[field] = prevEntry;
       } else {
         entry[field] = { value: newValue, provenance: "FOUNDER_ENTERED" };
@@ -330,7 +637,26 @@ export async function runEngineForCurrentSnapshot(
     | "Almond"
     | "Coffin"
     | "Stiletto";
-  const engineResult = await runFrozenEngine(participantKey, shapeLabel, fingerValues, excludedFingers);
+
+  // When this client IS one of the six participants embedded in the frozen
+  // engine, carry the frozen file's own LMM_FLAG across to our injected keys.
+  // Without this the flag is keyed by an id we never use (e.g. ALEXA_L_PINKY)
+  // and the run silently skips a data-quality check the frozen engine DOES
+  // apply to that same real finger — producing a result that can differ from
+  // the frozen engine's own answer.
+  //
+  // undefined for every ordinary participant, which run_engine.py treats as a
+  // no-op. See lib/engine-embedded-participants.ts for how the link is
+  // declared (explicitly, by client id — never inferred from a name).
+  const canonicalKeys = canonicalKeysFor(client.id);
+
+  const engineResult = await runFrozenEngine(
+    participantKey,
+    shapeLabel,
+    fingerValues,
+    excludedFingers,
+    canonicalKeys,
+  );
 
   await prisma.lockedPrediction.create({
     data: {

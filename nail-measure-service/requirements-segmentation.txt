@@ -1,0 +1,29 @@
+# Segmentation dependencies for nail-measure-service.
+#
+# Kept separate from requirements.txt because these are large (torch is ~2 GB)
+# and because sam2 installs from git rather than PyPI, which not every
+# environment can do. The math layer (measure.py) and the vendored provenance
+# tests need none of this; only real segmentation does.
+#
+#   pip install -r requirements.txt
+#   pip install -r requirements-segmentation.txt
+#
+# Pinned to exactly what the verified founder venv (.venv310, Python 3.10)
+# runs, because the SAM2 commit determines the architecture config that
+# nail_sam2/model_loader.py resolves. tests/test_vendored_sam2.py asserts that
+# config's md5 (57b686abc1576eed02ba8380494525b9) still matches the one the
+# legacy handsy_sam2 loader used — so if a newer SAM2 changes it, the test
+# fails rather than silently shifting every Wmax_mm.
+
+torch==2.12.1
+hydra-core==1.3.3
+
+# Meta's upstream SAM2. Not on PyPI under this name — installs from source.
+# NOTE: this package provides the model and SAM2ImagePredictor ONLY. It does
+# not export predict_segment / create_mask_overlay; those live in the in-repo
+# nail_sam2 package. See nail_sam2/PROVENANCE.md.
+sam2 @ git+https://github.com/facebookresearch/sam2.git@2b90b9f5ceec907a1c18123530e92e794ad901a4
+
+# Weights are NOT installable via pip. Download sam2.1_hiera_large.pt (898 MB)
+# into nail-measure-service/models/, or set SAM2_CHECKPOINT_PATH.
+# Verify with:  curl -s localhost:8000/health | python3 -m json.tool

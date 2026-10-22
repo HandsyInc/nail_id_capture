@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getFromR2 } from '@/lib/r2';
+import { resolveCardFrame } from '@/lib/measure/card-frame';
+import type { Matrix3x3 } from '@/lib/capture-v2/card-homography';
 
 // ---------------------------------------------------------------------------
 // D4.8 app-layer diagnostic helpers
@@ -187,6 +189,29 @@ export async function POST(req: Request) {
     );
   }
 
+  // ── Card-frame orientation calibration ─────────────────────────────────
+  //
+  // Captures taken before computeCardHomography became orientation-aware
+  // assigned CARD_WIDTH_MM (85.6) to the TL→TR edge unconditionally. For a
+  // card laid portrait that is the 53.98 mm edge, and the stored H is
+  // anisotropic by the card aspect ratio — area-preserving, so no existing
+  // check saw it, but wrong by ~37% along one axis.
+  //
+  // The correction is applied here, at read time, to the copy of H handed to
+  // the measurement service and to the diagnostics below. The stored
+  // h_matrix, the R2 original, and the capture record are untouched.
+  const { hForMeasurement, diagnosis: cardFrame } = resolveCardFrame(
+    capture.h_matrix as Matrix3x3,
+  );
+
+  if (cardFrame.correctionApplied) {
+    console.log('[measure/chord] card frame corrected', {
+      captureImageId,
+      observedEdgeRatio: cardFrame.observedEdgeRatio,
+      storedAnisotropy: cardFrame.storedAnisotropy,
+    });
+  }
+
   // ── Fetch image bytes from R2 ───────────────────────────────────────────
   const { body: imageBytes, contentType } = await getFromR2(capture.storageKey);
 
@@ -197,7 +222,7 @@ export async function POST(req: Request) {
     new Blob([imageBytes.buffer as ArrayBuffer], { type: contentType }),
     'capture.jpg',
   );
-  form.append('H_matrix', JSON.stringify(capture.h_matrix));
+  form.append('H_matrix', JSON.stringify(hForMeasurement));
   form.append('nail_x', String(nail_x));
   form.append('nail_y', String(nail_y));
   form.append('h_mm', String(h_mm));
@@ -231,7 +256,9 @@ export async function POST(req: Request) {
   const result = await serviceRes.json();
 
   // ── D4.8 app-layer diagnostics ─────────────────────────────────────────
-  const H = capture.h_matrix as number[][];
+  // Computed from the same H the service measured with, so the cross-checks
+  // below cannot silently disagree with the result they are checking.
+  const H = hForMeasurement as unknown as number[][];
   const scaleMmPerPx = scaleMmPerPxAt(H, nail_x, nail_y);
 
   // Service diagnostic fields — explicitly extracted with null fallbacks so
@@ -281,6 +308,11 @@ export async function POST(req: Request) {
   return NextResponse.json({
     captureImageId,
     ...result,
+    // ── Card-frame calibration flag ─────────────────────────────────────────
+    // Explicit and top-level: when correctionApplied is true, this result was
+    // NOT produced from the h_matrix exactly as stored. Nothing was written
+    // back — the correction lives only in this request.
+    card_frame: cardFrame,
     // ── D4.8.6 top-level diagnostic fields (explicit, not spread-dependent) ──
     depth_correction_factor,
     width_mm_sweep,

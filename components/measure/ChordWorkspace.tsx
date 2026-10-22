@@ -2,6 +2,9 @@
 
 import { useCallback, useState } from 'react';
 import { ChordCanvas, type ChordResult } from './ChordCanvas';
+import { StageComplete } from './StageComplete';
+import { UnusableControl } from './UnusableControl';
+import type { UnusableMarks, RestoredMeasurements } from '@/lib/measure/unusable-server';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -17,8 +20,13 @@ export type ImageMeta = {
 
 type Props = {
   sessionId:  string;
+  clientId:   string;
   clientName: string;
   images:     ImageMeta[];
+  /** Unusable marks already recorded for this stage, keyed by imageId. */
+  initialUnusable?: UnusableMarks;
+  /** Measurements already accepted for this stage, keyed by imageId. */
+  initialAccepted?: RestoredMeasurements;
 };
 
 type AcceptedMap = Record<string, ChordResult>; // keyed by imageId
@@ -36,6 +44,12 @@ function sortedImages(images: ImageMeta[]): ImageMeta[] {
     if (handDiff !== 0) return handDiff;
     return FINGER_ORDER.indexOf(a.finger) - FINGER_ORDER.indexOf(b.finger);
   });
+}
+
+/** Restored values are nullable by design — a field that was never stored
+ * renders as an em dash rather than throwing on .toFixed(). */
+function fmtMm(v: number | null | undefined, dp = 2): string {
+  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(dp) : '\u2014';
 }
 
 function fingerLabel(img: ImageMeta) {
@@ -79,7 +93,15 @@ function StatusChip({ accepted }: { accepted: boolean }) {
 // Workspace
 // ---------------------------------------------------------------------------
 
-export function ChordWorkspace({ sessionId, clientName, images }: Props) {
+export function ChordWorkspace({ sessionId, clientId, clientName, images, initialUnusable = {}, initialAccepted = {} }: Props) {
+  // Images the founder judged unmeasurable. No measurement is written for
+  // these; they count toward stage completion so one bad photo does not
+  // block the remaining nine fingers.
+  const [unusable, setUnusable] = useState<UnusableMarks>(initialUnusable);
+  // Measurements accepted in an EARLIER session, read back from the
+  // GeometryPackage. Display only and never mutated: `accepted` still holds
+  // anything measured in this sitting, and always wins.
+  const [restored] = useState<RestoredMeasurements>(initialAccepted);
   const sorted   = sortedImages(images);
   const [activeId, setActiveId] = useState<string>(sorted[0]?.imageId ?? '');
   const [accepted, setAccepted] = useState<AcceptedMap>({});
@@ -91,14 +113,19 @@ export function ChordWorkspace({ sessionId, clientName, images }: Props) {
       setAccepted((prev) => ({ ...prev, [imageId]: result }));
       // Advance to next unaccepted image
       const next = sorted.find(
-        (img) => img.imageId !== imageId && !accepted[img.imageId],
+        (img) => img.imageId !== imageId && !isAccepted(img.imageId),
       );
       if (next) setActiveId(next.imageId);
     },
     [sorted, accepted],
   );
 
-  const acceptedCount = Object.keys(accepted).length;
+  const isAccepted = (id?: string) => Boolean(id && (accepted[id] || restored[id]));
+  const acceptedCount = new Set([
+    ...Object.keys(accepted),
+    ...Object.keys(restored),
+  ]).size;
+  const unusableCount = Object.keys(unusable).length;
   const total         = sorted.length;
 
   return (
@@ -140,7 +167,7 @@ export function ChordWorkspace({ sessionId, clientName, images }: Props) {
 
         {sorted.map((img) => {
           const isActive = img.imageId === activeId;
-          const isDone   = Boolean(accepted[img.imageId]);
+          const isDone   = isAccepted(img.imageId);
           return (
             <button
               key={img.imageId}
@@ -192,15 +219,15 @@ export function ChordWorkspace({ sessionId, clientName, images }: Props) {
           <h1 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
             Chord Width — {activeImage?.hand} {activeImage?.finger}
           </h1>
-          {accepted[activeImage?.imageId] && (
+          {isAccepted(activeImage?.imageId) && (
             <span style={{ color: '#34d399', fontSize: '0.8rem' }}>
-              ✓ accepted · {accepted[activeImage.imageId].width_mm.toFixed(2)} mm
+              ✓ accepted · {fmtMm(accepted[activeImage.imageId]?.width_mm ?? restored[activeImage.imageId]?.width_mm)} mm
             </span>
           )}
         </div>
 
         {/* Instruction (shown when not yet measured) */}
-        {!accepted[activeImage?.imageId] && (
+        {!isAccepted(activeImage?.imageId) && (
           <p style={{ margin: 0, color: '#6b7280', fontSize: '0.8rem' }}>
             Click the center of the nail plate. SAM2 will segment and compute chord width.
           </p>
@@ -241,17 +268,18 @@ export function ChordWorkspace({ sessionId, clientName, images }: Props) {
               </thead>
               <tbody>
                 {sorted
-                  .filter((img) => accepted[img.imageId])
+                  .filter((img) => isAccepted(img.imageId))
                   .map((img) => {
                     const r = accepted[img.imageId];
+                    const s = restored[img.imageId];
                     return (
                       <tr key={img.imageId}>
                         <td style={tdStyle}>{img.hand}</td>
                         <td style={tdStyle}>{img.finger}</td>
                         <td style={{ ...tdStyle, color: '#34d399', fontWeight: 600 }}>
-                          {r.width_mm.toFixed(2)}
+                          {fmtMm(r?.width_mm ?? s?.width_mm)}
                         </td>
-                        <td style={tdStyle}>{r.length_mm.toFixed(2)}</td>
+                        <td style={tdStyle}>{fmtMm(r?.length_mm ?? s?.length_mm)}</td>
                       </tr>
                     );
                   })}
@@ -259,6 +287,31 @@ export function ChordWorkspace({ sessionId, clientName, images }: Props) {
             </table>
           </section>
         )}
+        {activeImage && !isAccepted(activeImage.imageId) && (
+          <UnusableControl
+            sessionId={sessionId}
+            captureImageId={activeImage.imageId}
+            stage="chord"
+            fingerLabel={`${activeImage.hand} ${activeImage.finger}`}
+            marked={unusable[activeImage.imageId] ?? null}
+            onChange={(next) =>
+              setUnusable((prev) => {
+                const copy = { ...prev };
+                if (next) copy[activeImage.imageId] = next;
+                else delete copy[activeImage.imageId];
+                return copy;
+              })
+            }
+          />
+        )}
+
+        <StageComplete
+          stage="chord"
+          sessionId={sessionId}
+          clientId={clientId}
+          completedCount={acceptedCount + unusableCount}
+          totalCount={total}
+        />
       </main>
     </div>
   );
