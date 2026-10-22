@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
 import { buildTryTheseSheet, FIT_INSTRUCTIONS, type TryTheseFinger } from "@/lib/try-these";
+import { closeCallAlternates } from "@/lib/close-call-alternates";
 
 /**
  * PUBLIC, token-gated, READ-ONLY — the artist's durable result link.
@@ -24,6 +25,7 @@ export default async function ResultPage({ params }: { params: { token: string }
       client: { select: { name: true } },
       lockedPrediction: {
         select: {
+          id: true,
           shape: true,
           results: true,
           validationFeedback: { select: { token: true, status: true } },
@@ -44,7 +46,8 @@ export default async function ResultPage({ params }: { params: { token: string }
   const sheet = buildTryTheseSheet(
     link.client.name,
     shape,
-    link.lockedPrediction.results as any
+    link.lockedPrediction.results as any,
+    closeCallAlternates(link.lockedPrediction.id)
   );
 
   // Offer the feedback form only while one is outstanding.

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
 import { buildTryTheseSheet, FIT_INSTRUCTIONS } from "@/lib/try-these";
+import { closeCallAlternates } from "@/lib/close-call-alternates";
 import {
   BundleFeedbackForm,
   type BundleShape,
@@ -51,6 +52,7 @@ export default async function TryTheseBundlePage({
       client: { select: { name: true } },
       lockedPrediction: {
         select: {
+          id: true,
           shape: true,
           results: true,
           resultLinks: { where: { revokedAt: null }, select: { token: true } },
@@ -101,6 +103,7 @@ export default async function TryTheseBundlePage({
         clientName,
         shapeLabel,
         row.lockedPrediction.results as never,
+        closeCallAlternates(row.lockedPrediction.id),
       );
       return {
         rowToken: row.token,

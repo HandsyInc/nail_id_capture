@@ -1,0 +1,6 @@
+{
+  "generatedAt": null,
+  "deltaMm": 0.15,
+  "rule": "Second size shown when re-running the frozen engine with Wmax_mm nudged by -deltaMm or +deltaMm changes the size. Option 1 is always the locked size.",
+  "byLockedPrediction": {}
+}

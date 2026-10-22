@@ -40,7 +40,13 @@ type RawFingerResult =
   | { excluded: true; reason: string }
   | (EngineFingerResult & { excluded?: false });
 
-export function buildTryTheseFinger(hf: string, raw: RawFingerResult | undefined): TryTheseFinger {
+export function buildTryTheseFinger(
+  hf: string,
+  raw: RawFingerResult | undefined,
+  /** Optional close-call second size (lib/close-call-alternates.ts). Shown as
+   * Option 2 only beside a single locked size; never replaces it. */
+  alternate?: string,
+): TryTheseFinger {
   const label = fingerLabel(hf);
 
   if (!raw || (raw as any).excluded) {
@@ -70,10 +76,14 @@ export function buildTryTheseFinger(hf: string, raw: RawFingerResult | undefined
     return { handFinger: hf, label, status: { kind: "needs_review" } };
   }
 
+  const locked = `${r.recommendation} ${r.recommended_size}`;
   return {
     handFinger: hf,
     label,
-    status: { kind: "options", options: [`${r.recommendation} ${r.recommended_size}`] },
+    status: {
+      kind: "options",
+      options: alternate && alternate !== locked ? [locked, alternate] : [locked],
+    },
   };
 }
 
@@ -90,9 +100,10 @@ export type TryTheseSheet = {
 export function buildTryTheseSheet(
   participantLabel: string,
   shape: "Almond" | "Coffin" | "Stiletto",
-  results: Record<string, RawFingerResult>
+  results: Record<string, RawFingerResult>,
+  alternates: Record<string, string> = {}
 ): TryTheseSheet {
-  const fingers = HAND_FINGERS.map((hf) => buildTryTheseFinger(hf, results[hf]));
+  const fingers = HAND_FINGERS.map((hf) => buildTryTheseFinger(hf, results[hf], alternates[hf]));
   const left = fingers.filter((f) => f.handFinger.startsWith("LEFT_"));
   const right = fingers.filter((f) => f.handFinger.startsWith("RIGHT_"));
 
