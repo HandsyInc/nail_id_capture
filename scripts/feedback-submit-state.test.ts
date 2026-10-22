@@ -137,8 +137,9 @@ console.log('\nB. Failure reasons are attributed to a named candidate');
     form.includes('offered.map((o) =>') && form.includes('CandidateBlock'),
   );
   ok(
-    'reasons are only stored for a no-fit verdict',
-    action.includes('verdict === "no_fit"'),
+    // Oct 22 2026: reasons are stored for "close" and "no_fit", never for "fits".
+    'reasons are only stored when the tip did not fit well',
+    action.includes('fitLevel !== "fits"'),
   );
   ok('unknown reason codes are rejected', action.includes('VALID_REASONS.has'));
 
@@ -154,7 +155,7 @@ console.log('\nB. Failure reasons are attributed to a named candidate');
   );
   ok(
     'the server refuses a known size unless both options failed',
-    action.includes('const bothFailed =') && action.includes('bothFailed\n            ?'),
+    action.includes('const bothFailed =') && action.includes('bothFailed ? sizePair(formData, `${prefix}.knownGoodSize`)'),
   );
   ok(
     'the known size carries no verdict and no reasons',
@@ -184,7 +185,7 @@ console.log('\nB2. "Did not try this style" is style-level');
   );
   ok(
     'the server stores it once per row under the reserved key',
-    action.includes('[STYLE_META_KEY]: { notTried: styleNotTried }'),
+    action.includes('[STYLE_META_KEY]: {\n          notTried: styleNotTried,'),
   );
   ok(
     'a skipped style records no per-finger answers',
@@ -211,7 +212,8 @@ console.log('\nC. Vocabulary matches the founder direction');
   const labels = FIT_FAILURE_REASONS.map((r) => r.label);
 
   ok('Too narrow replaces "too tight"', labels.includes('Too narrow') && !values.includes('too_tight' as never));
-  ok('Apex too high replaces "too curved"', labels.includes('Apex too high') && !values.includes('too_curved' as never));
+  // Oct 22 2026 (April Kim): apex_too_high is labelled "Arches too high" under Apex; "Too curved" now names the C-curve reason (pinches_sides).
+  ok('Arches too high (apex_too_high) replaces "too curved"', labels.includes('Arches too high') && values.includes('apex_too_high' as never) && !values.includes('too_curved' as never));
   ok('Lifted at sidewall is gone', !values.includes('lifted_at_sidewall' as never));
   ok('Cuticle mismatch added', values.includes('cuticle_mismatch' as never));
   ok('Tapers too early added', values.includes('tapers_too_early' as never));
@@ -349,7 +351,7 @@ console.log('\nE. Founder review and single-style links');
   const review = read('app/clients/[id]/feedback/page.tsx');
   ok('review normalises every record', review.includes('normalizeFingerFeedback'));
   ok('review shows the candidate worn', review.includes('Size / option worn'));
-  ok('review shows fit per candidate', review.includes('Did not fit'));
+  ok('review shows fit per candidate', review.includes('fitLevelLabel(levelOf(ev))'));
   ok('review shows all reasons', review.includes('ev.failureReasons.map'));
   ok('review still shows notes and photo', review.includes('FeedbackPhoto') && review.includes('feedback.notes'));
   ok('review still shows shape and finger', review.includes('engineShapeLabel') && review.includes('handFinger.replace'));

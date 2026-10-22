@@ -5,6 +5,7 @@ import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
 import {
   CANDIDATE_LABEL,
+  applicationMethodLabel,
   fitLevelLabel,
   isStyleNotTried,
   levelOf,
@@ -243,7 +244,13 @@ export default async function ClientFeedbackPage({
               {habit.habit && (
                 <Meta
                   label="Usually sizes by"
-                  value={`${sizingHabitLabel(habit.habit)}${habit.other ? ` — ${habit.other}` : ""}`}
+                  value={`${sizingHabitLabel(habit.habit)}${habit.other ? ` — ${habit.other}` : ""}${habit.customizesCuticle ? " · also customizes cuticle" : ""}`}
+                />
+              )}
+              {habit.application && (
+                <Meta
+                  label="Applies with"
+                  value={`${applicationMethodLabel(habit.application)}${habit.applicationOther ? ` — ${habit.applicationOther}` : ""}`}
                 />
               )}
             </dl>

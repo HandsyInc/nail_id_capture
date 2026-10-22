@@ -52,19 +52,42 @@ export type StyleMeta = {
    */
   sizingHabit?: SizingHabit | null;
   sizingHabitOther?: string | null;
+  /** Ticked separately from the habit: someone can size up AND customise the cuticle. */
+  customizesCuticle?: boolean;
+  applicationMethod?: ApplicationMethod | null;
+  applicationMethodOther?: string | null;
 };
 
 // ---------------------------------------------------------------------------
 // Sizing habit (per wearer) — added Oct 2026, Cohort 1
 // ---------------------------------------------------------------------------
 
+// Wording revised Oct 22 2026 (April Kim).
 export const SIZING_HABITS = [
-  { value: "exact", label: "Pick the size that matches my nail as it is" },
-  { value: "size_up_file", label: "Size up and file the sides down to fit" },
-  { value: "size_down", label: "Size down, so the tip sits just inside my sidewalls" },
+  { value: "exact", label: "Pick the size that fits my nail as it is" },
+  { value: "size_up_file", label: "Size up and file the sidewalls down to fit" },
+  { value: "size_down", label: "Size down, even if a little natural nail shows at the sides" },
   { value: "depends", label: "It depends on the brand or shape" },
+  { value: "new_unsure", label: "I'm new to press-ons / not sure yet" },
   { value: "other", label: "Something else" },
 ] as const;
+
+export const CUSTOMIZES_CUTICLE_LABEL = "I also file or customize the cuticle area";
+
+/** Adhesive tabs are thicker and fill small gaps, so method colours a fit rating. */
+export const APPLICATION_METHODS = [
+  { value: "glue", label: "Air-dry nail glue" },
+  { value: "tabs", label: "Adhesive tabs" },
+  { value: "varies", label: "It varies depending on my lifestyle" },
+  { value: "other", label: "Something else" },
+] as const;
+
+export type ApplicationMethod = (typeof APPLICATION_METHODS)[number]["value"];
+
+export function applicationMethodLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return APPLICATION_METHODS.find((m) => m.value === value)?.label ?? value;
+}
 
 export type SizingHabit = (typeof SIZING_HABITS)[number]["value"];
 
@@ -73,10 +96,23 @@ export function sizingHabitLabel(value: string | null | undefined): string | nul
   return SIZING_HABITS.find((h) => h.value === value)?.label ?? value;
 }
 
-export function readSizingHabit(items: unknown): { habit: string | null; other: string | null } {
-  if (!items || typeof items !== "object") return { habit: null, other: null };
+export function readSizingHabit(items: unknown): {
+  habit: string | null;
+  other: string | null;
+  customizesCuticle: boolean;
+  application: string | null;
+  applicationOther: string | null;
+} {
+  const none = { habit: null, other: null, customizesCuticle: false, application: null, applicationOther: null };
+  if (!items || typeof items !== "object") return none;
   const meta = (items as Record<string, unknown>)[STYLE_META_KEY] as StyleMeta | undefined;
-  return { habit: meta?.sizingHabit ?? null, other: meta?.sizingHabitOther ?? null };
+  return {
+    habit: meta?.sizingHabit ?? null,
+    other: meta?.sizingHabitOther ?? null,
+    customizesCuticle: meta?.customizesCuticle === true,
+    application: meta?.applicationMethod ?? null,
+    applicationOther: meta?.applicationMethodOther ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -84,10 +120,19 @@ export function readSizingHabit(items: unknown): { habit: string | null; other: 
 // existing reader uses: "close" (would wear it) counts as fitting.
 // ---------------------------------------------------------------------------
 
+// Wording revised Oct 22 2026 (April Kim).
 export const FIT_LEVELS = [
-  { value: "fits", label: "Fits well" },
-  { value: "close", label: "Close, I'd wear it" },
-  { value: "no_fit", label: "Did not fit" },
+  {
+    value: "fits",
+    label: "Fits well",
+    hint: "covers your nail edge to edge, sidewall to sidewall without touching or overlapping your skin, follows your cuticle line, and sits flush with no gaps or lifting",
+  },
+  {
+    value: "close",
+    label: "Close, I'd still wear it",
+    hint: "nearly there. Something may be slightly off, but I can still wear it",
+  },
+  { value: "no_fit", label: "Didn't fit", hint: "incorrect size / I wouldn't wear this size" },
 ] as const;
 
 export type FitLevel = (typeof FIT_LEVELS)[number]["value"];
@@ -110,35 +155,65 @@ export function fitLevelLabel(level: FitLevel): string {
  *   "lifted at sidewall" → removed
  *   added "Cuticle mismatch", "Tapers too early"
  */
+/**
+ * Grouped Oct 22 2026 (April Kim) so every option is clear to testers who
+ * don't know nail architecture. Stored values are unchanged where the meaning
+ * is unchanged; `pinches_sides` is now labelled "Too curved" under C-curve;
+ * `apex_too_flat` is new.
+ */
+export const FAILURE_REASON_GROUPS = [
+  { key: "width", title: "Width", subtitle: "" },
+  { key: "c_curve", title: "C-curve", subtitle: "the curve across your nail, side to side" },
+  { key: "apex", title: "Apex", subtitle: "the curve along your nail, cuticle to free edge" },
+  { key: "cuticle", title: "Cuticle area", subtitle: "" },
+  { key: "shape", title: "Shape", subtitle: "" },
+  { key: "other", title: "Other", subtitle: "" },
+] as const;
+
 export const FIT_FAILURE_REASONS = [
-  { value: "too_narrow", label: "Too narrow", hint: "" },
-  { value: "too_wide", label: "Too wide", hint: "" },
-  {
-    value: "apex_too_high",
-    label: "Apex too high",
-    hint: "the tip arches higher than my nail, leaving a gap underneath the middle",
-  },
-  {
-    value: "too_flat",
-    label: "Too flat",
-    hint: "the tip doesn't curve enough, leaving gaps at the sides",
-  },
-  // Added Oct 2026 (founder approved): the transverse opposite of "too flat".
-  // Distinct from "apex too high", which is about height along the nail.
+  { value: "too_narrow", group: "width", label: "Too narrow", hint: "some of my natural nail shows along the sides" },
+  { value: "too_wide", group: "width", label: "Too wide", hint: "the tip overlaps or presses onto the skin at the sides" },
   {
     value: "pinches_sides",
-    label: "Pinches the sides",
-    hint: "the tip curls tighter than the nail and presses into the sidewalls",
+    group: "c_curve",
+    label: "Too curved",
+    hint: "the tip curls tighter than my nail. It presses into the sides and/or leaves a gap down the middle",
   },
-  { value: "cuticle_mismatch", label: "Cuticle mismatch", hint: "" },
-  { value: "tapers_too_early", label: "Tapers too early", hint: "" },
-  { value: "other", label: "Other", hint: "" },
+  { value: "too_flat", group: "c_curve", label: "Too flat", hint: "the tip doesn't curve enough, so the sides lift or leave gaps" },
+  {
+    value: "apex_too_high",
+    group: "apex",
+    label: "Arches too high",
+    hint: "leaves too much gap between the nail tip and my natural nail",
+  },
+  {
+    value: "apex_too_flat",
+    group: "apex",
+    label: "Too flat",
+    hint: "the tip doesn't curve enough, so it lifts at the cuticle or at the sides",
+  },
+  {
+    value: "cuticle_mismatch",
+    group: "cuticle",
+    label: "Cuticle shape doesn't match",
+    hint: "the base is more rounded or more square than my cuticle line, leaving gaps or overlapping the skin",
+  },
+  {
+    value: "tapers_too_early",
+    group: "shape",
+    label: "Tapers too soon",
+    hint: "the tip gets narrower before my nail does, so my nail shows near the free edge",
+  },
+  { value: "other", group: "other", label: "Other", hint: "" },
 ] as const;
 
 export type FitFailureReason = (typeof FIT_FAILURE_REASONS)[number]["value"];
 
 export const FAILURE_REASON_LABEL: Record<string, string> = Object.fromEntries(
-  FIT_FAILURE_REASONS.map((r) => [r.value, r.label]),
+  FIT_FAILURE_REASONS.map((r) => {
+    const g = FAILURE_REASON_GROUPS.find((x) => x.key === r.group);
+    return [r.value, g && g.key !== "other" ? `${g.title}: ${r.label}` : r.label];
+  }),
 );
 
 /**

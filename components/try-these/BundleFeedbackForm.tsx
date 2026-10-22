@@ -3,7 +3,10 @@
 import { useState, useTransition } from 'react';
 
 import {
+  APPLICATION_METHODS,
   CANDIDATE_LABEL,
+  CUSTOMIZES_CUTICLE_LABEL,
+  FAILURE_REASON_GROUPS,
   FIT_FAILURE_REASONS,
   FIT_LEVELS,
   SIZING_HABITS,
@@ -179,6 +182,8 @@ export function BundleFeedbackForm({
           {state.message}
         </p>
       )}
+
+      <HaveReady shapes={shapes} />
 
       <RatingKey />
 
@@ -461,17 +466,29 @@ function CandidateBlock({
               ? "What wasn't quite right? (optional, choose all that apply)"
               : 'What was wrong? (choose all that apply)'}
           </p>
-          {FIT_FAILURE_REASONS.map((r) => (
-            <label key={r.value} style={optionStyle}>
-              <input
-                type="checkbox"
-                name={`${key}.reasons`}
-                value={r.value}
-                disabled={disabled}
-              />{' '}
-              <strong style={{ fontWeight: 500 }}>{r.label}</strong>
-              {r.hint && <span style={{ color: '#9ca3af' }}>: {r.hint}</span>}
-            </label>
+          {FAILURE_REASON_GROUPS.map((g) => (
+            <div key={g.key} style={{ marginTop: '0.45rem' }}>
+              {g.key !== 'other' && (
+                <p style={{ fontSize: '0.8rem', fontWeight: 600, margin: '0.2rem 0 0', color: '#d1d5db' }}>
+                  {g.title}
+                  {g.subtitle && (
+                    <span style={{ fontWeight: 400, color: '#9ca3af' }}> ({g.subtitle})</span>
+                  )}
+                </p>
+              )}
+              {FIT_FAILURE_REASONS.filter((r) => r.group === g.key).map((r) => (
+                <label key={r.value} style={optionStyle}>
+                  <input
+                    type="checkbox"
+                    name={`${key}.reasons`}
+                    value={r.value}
+                    disabled={disabled}
+                  />{' '}
+                  <strong style={{ fontWeight: 500 }}>{r.label}</strong>
+                  {r.hint && <span style={{ color: '#9ca3af' }}>: {r.hint}</span>}
+                </label>
+              ))}
+            </div>
           ))}
         </div>
       )}
@@ -495,23 +512,54 @@ function RatingKey() {
         How did each size sit on your nail?
       </p>
       <ul style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0.4rem 0', paddingLeft: '1.1rem' }}>
-        <li>
-          <strong style={{ color: '#d1d5db' }}>Fits well:</strong> meets both sidewalls, sits
-          flat, nothing to change
-        </li>
-        <li>
-          <strong style={{ color: '#d1d5db' }}>Close, I&apos;d wear it:</strong> almost right,
-          but not quite perfect
-        </li>
-        <li>
-          <strong style={{ color: '#d1d5db' }}>Did not fit:</strong> I wouldn&apos;t wear this
-          size
-        </li>
+        {FIT_LEVELS.map((lv) => (
+          <li key={lv.value}>
+            <strong style={{ color: '#d1d5db' }}>{lv.label}:</strong> {lv.hint}
+          </li>
+        ))}
       </ul>
       <p style={{ fontSize: '0.8rem', color: '#9ca3af', margin: 0, fontStyle: 'italic' }}>
         &ldquo;Close&rdquo; answers are some of the most useful ones we get. They show us
         exactly where the line between two sizes is.
       </p>
+    </section>
+  );
+}
+
+/**
+ * "Have these ready" — the exact tip lines this person's sizes use, worked
+ * out from the options on their own link (e.g. "Natural 5" in Almond →
+ * "Aprés Natural Almond Medium"). Cohort 1 is Aprés medium only.
+ */
+function HaveReady({ shapes }: { shapes: BundleShape[] }) {
+  const lines: string[] = [];
+  for (const sh of shapes) {
+    if (sh.submitted) continue;
+    for (const c of ['Natural', 'Sculpted']) {
+      const used = sh.fingers.some((f) => f.options.some((o) => o.startsWith(`${c} `)));
+      const line = `Aprés ${c} ${sh.shape} Medium`;
+      if (used && !lines.includes(line)) lines.push(line);
+    }
+  }
+  if (lines.length === 0) return null;
+  return (
+    <section
+      style={{
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '0.9rem 1rem',
+        margin: '1rem 0 0',
+      }}
+    >
+      <p style={{ fontWeight: 600, fontSize: '0.9rem', margin: 0 }}>Have these tips ready</p>
+      <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0.2rem 0 0.4rem' }}>
+        Your sizes below use these shapes and lengths:
+      </p>
+      <ul style={{ fontSize: '0.85rem', color: '#d1d5db', margin: 0, paddingLeft: '1.1rem' }}>
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -564,6 +612,7 @@ function SizePair({ name, disabled }: { name: string; disabled: boolean }) {
 
 function SizingHabitQuestion({ disabled }: { disabled: boolean }) {
   const [choice, setChoice] = useState('');
+  const [method, setMethod] = useState('');
   return (
     <section
       style={{
@@ -574,7 +623,7 @@ function SizingHabitQuestion({ disabled }: { disabled: boolean }) {
       }}
     >
       <h2 style={{ fontSize: '1.05rem', margin: '0 0 0.4rem' }}>
-        One last question about how you usually wear press-ons
+        Last questions about how you usually wear press-ons
       </h2>
       <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0 0 0.75rem' }}>
         Everyone has their own way of getting a set to fit. Knowing yours helps us read your
@@ -602,6 +651,35 @@ function SizingHabitQuestion({ disabled }: { disabled: boolean }) {
           name="__wearer.sizingHabitOther"
           className="handsy-field"
           placeholder="Tell us how you usually size"
+          disabled={disabled}
+          style={{ width: '100%', marginTop: '0.3rem' }}
+        />
+      )}
+      <label style={{ ...optionStyle, marginTop: '0.4rem' }}>
+        <input type="checkbox" name="__wearer.customizesCuticle" disabled={disabled} />{' '}
+        {CUSTOMIZES_CUTICLE_LABEL}
+      </label>
+
+      <p style={{ ...labelStyle, marginTop: '1rem' }}>How do you usually apply them?</p>
+      {APPLICATION_METHODS.map((m) => (
+        <label key={m.value} style={optionStyle}>
+          <input
+            type="radio"
+            name="__wearer.applicationMethod"
+            value={m.value}
+            disabled={disabled}
+            checked={method === m.value}
+            onChange={() => setMethod(m.value)}
+          />{' '}
+          {m.label}
+        </label>
+      ))}
+      {method === 'other' && (
+        <input
+          type="text"
+          name="__wearer.applicationMethodOther"
+          className="handsy-field"
+          placeholder="Tell us how you usually apply them"
           disabled={disabled}
           style={{ width: '100%', marginTop: '0.3rem' }}
         />

@@ -9,6 +9,7 @@ import { buildTryTheseFinger } from "@/lib/try-these";
 import {
   CANDIDATE_REFS,
   FIT_FAILURE_REASONS,
+  APPLICATION_METHODS,
   SIZING_HABITS,
   STYLE_META_KEY,
   USUAL_SIZE_CHOICES,
@@ -52,6 +53,7 @@ export type BundleSubmitState =
 const VALID_REASONS = new Set<string>(FIT_FAILURE_REASONS.map((r) => r.value));
 const VALID_SIZES = new Set<string>(USUAL_SIZE_CHOICES);
 const VALID_HABITS = new Set<string>(SIZING_HABITS.map((h) => h.value));
+const VALID_METHODS = new Set<string>(APPLICATION_METHODS.map((m) => m.value));
 
 /** Up to two sizes from `<base>1` / `<base>2`, validated, de-duplicated. */
 function sizePair(formData: FormData, base: string): string[] {
@@ -103,6 +105,15 @@ export async function submitBundledValidationFeedback(
     const sizingHabit = VALID_HABITS.has(habitRaw) ? (habitRaw as StyleMeta["sizingHabit"]) : null;
     const sizingHabitOther =
       sizingHabit === "other" ? str(formData, "__wearer.sizingHabitOther").slice(0, 500) || null : null;
+    const customizesCuticle = str(formData, "__wearer.customizesCuticle") === "on";
+    const methodRaw = str(formData, "__wearer.applicationMethod");
+    const applicationMethod = VALID_METHODS.has(methodRaw)
+      ? (methodRaw as StyleMeta["applicationMethod"])
+      : null;
+    const applicationMethodOther =
+      applicationMethod === "other"
+        ? str(formData, "__wearer.applicationMethodOther").slice(0, 500) || null
+        : null;
 
     const savedShapes: string[] = [];
     const skippedShapes: string[] = [];
@@ -115,7 +126,14 @@ export async function submitBundledValidationFeedback(
 
       const styleNotTried = str(formData, `${row.token}.styleNotTried`) === "on";
       const items: Record<string, FingerFeedback | StyleMeta> = {
-        [STYLE_META_KEY]: { notTried: styleNotTried, sizingHabit, sizingHabitOther },
+        [STYLE_META_KEY]: {
+          notTried: styleNotTried,
+          sizingHabit,
+          sizingHabitOther,
+          customizesCuticle,
+          applicationMethod,
+          applicationMethodOther,
+        },
       };
 
       if (!styleNotTried) {
