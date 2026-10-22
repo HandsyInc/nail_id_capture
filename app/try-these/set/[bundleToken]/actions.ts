@@ -9,8 +9,11 @@ import { buildTryTheseFinger } from "@/lib/try-these";
 import {
   CANDIDATE_REFS,
   FIT_FAILURE_REASONS,
+  SIZING_HABITS,
   STYLE_META_KEY,
+  USUAL_SIZE_CHOICES,
   type CandidateEvaluation,
+  type FitLevel,
   type FingerFeedback,
   type StyleMeta,
 } from "@/lib/try-these-feedback";
@@ -47,6 +50,18 @@ export type BundleSubmitState =
   | { status: "error"; message: string };
 
 const VALID_REASONS = new Set<string>(FIT_FAILURE_REASONS.map((r) => r.value));
+const VALID_SIZES = new Set<string>(USUAL_SIZE_CHOICES);
+const VALID_HABITS = new Set<string>(SIZING_HABITS.map((h) => h.value));
+
+/** Up to two sizes from `<base>1` / `<base>2`, validated, de-duplicated. */
+function sizePair(formData: FormData, base: string): string[] {
+  const out: string[] = [];
+  for (const k of [`${base}1`, `${base}2`]) {
+    const v = str(formData, k);
+    if (v && VALID_SIZES.has(v) && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
 
 function str(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -83,6 +98,12 @@ export async function submitBundledValidationFeedback(
       };
     }
 
+    // Asked once per wearer, stored on every style row of this bundle.
+    const habitRaw = str(formData, "__wearer.sizingHabit");
+    const sizingHabit = VALID_HABITS.has(habitRaw) ? (habitRaw as StyleMeta["sizingHabit"]) : null;
+    const sizingHabitOther =
+      sizingHabit === "other" ? str(formData, "__wearer.sizingHabitOther").slice(0, 500) || null : null;
+
     const savedShapes: string[] = [];
     const skippedShapes: string[] = [];
 
@@ -94,7 +115,7 @@ export async function submitBundledValidationFeedback(
 
       const styleNotTried = str(formData, `${row.token}.styleNotTried`) === "on";
       const items: Record<string, FingerFeedback | StyleMeta> = {
-        [STYLE_META_KEY]: { notTried: styleNotTried },
+        [STYLE_META_KEY]: { notTried: styleNotTried, sizingHabit, sizingHabitOther },
       };
 
       if (!styleNotTried) {
@@ -112,12 +133,14 @@ export async function submitBundledValidationFeedback(
           const evaluations: CandidateEvaluation[] = [];
           for (const candidate of CANDIDATE_REFS) {
             const verdict = str(formData, `${prefix}.${candidate}.verdict`);
-            if (verdict !== "fits" && verdict !== "no_fit") continue;
+            if (verdict !== "fits" && verdict !== "close" && verdict !== "no_fit") continue;
+            const fitLevel = verdict as FitLevel;
 
             const label = str(formData, `${prefix}.${candidate}.label`) || candidate;
 
+            // Reasons are asked for "did not fit" and, optionally, "close".
             const failureReasons =
-              verdict === "no_fit"
+              fitLevel !== "fits"
                 ? formData
                     .getAll(`${prefix}.${candidate}.reasons`)
                     .map((v) => String(v))
@@ -127,7 +150,8 @@ export async function submitBundledValidationFeedback(
             evaluations.push({
               candidate,
               label,
-              fits: verdict === "fits",
+              fits: fitLevel !== "no_fit",
+              fitLevel,
               failureReasons,
             });
           }
@@ -138,9 +162,11 @@ export async function submitBundledValidationFeedback(
           // total miss. Refusing it otherwise keeps a stray value from a
           // hidden-then-revealed field out of the data.
           const bothFailed = evaluations.length > 0 && evaluations.every((e) => !e.fits);
-          const knownGoodSize = bothFailed
-            ? str(formData, `${prefix}.knownGoodSize`) || null
-            : null;
+          const knownGoodSizes = bothFailed ? sizePair(formData, `${prefix}.knownGoodSize`) : [];
+          const knownGoodSize = knownGoodSizes.length > 0 ? knownGoodSizes.join(" or ") : null;
+          // Usual size: asked whenever a finger was rated. When both options
+          // failed, the known-good size IS their usual size, so reuse it.
+          const usualSizes = bothFailed ? knownGoodSizes : sizePair(formData, `${prefix}.usualSize`);
 
           const notesRaw = formData.get(`${prefix}.notes`);
           const notes =
@@ -157,7 +183,7 @@ export async function submitBundledValidationFeedback(
             photoKey = key;
           }
 
-          items[hf] = { evaluations, knownGoodSize, notes, photoKey };
+          items[hf] = { evaluations, knownGoodSize, usualSizes, notes, photoKey };
         }
       }
 

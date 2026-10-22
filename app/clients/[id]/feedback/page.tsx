@@ -5,8 +5,12 @@ import { getOrCreateArtist } from "@/lib/artist";
 import { prisma } from "@/lib/prisma";
 import {
   CANDIDATE_LABEL,
+  fitLevelLabel,
   isStyleNotTried,
+  levelOf,
   normalizeFingerFeedback,
+  readSizingHabit,
+  sizingHabitLabel,
   reasonLabel,
   summariseFinger,
   type CandidateRef,
@@ -182,8 +186,10 @@ export default async function ClientFeedbackPage({
         const evaluations = answered.flatMap((r) =>
           r.feedback.evaluations.map((e) => ({ handFinger: r.handFinger, feedback: r.feedback, evaluation: e })),
         );
-        const fits = evaluations.filter((e) => e.evaluation.fits).length;
+        const fits = evaluations.filter((e) => levelOf(e.evaluation) === "fits").length;
+        const close = evaluations.filter((e) => levelOf(e.evaluation) === "close").length;
         const misses = evaluations.filter((e) => !e.evaluation.fits).length;
+        const habit = readSizingHabit(raw);
         const styleNotTried = isStyleNotTried(raw);
         const corrections = answered.filter((r) => r.feedback.knownGoodSize).length;
         const shape = engineShapeLabel(f.lockedPrediction.shape as "ALMOND" | "COFFIN" | "STILETTO");
@@ -234,6 +240,12 @@ export default async function ClientFeedbackPage({
               <Meta label="Link expires" value={f.expiresAt.toLocaleString()} />
               <Meta label="Prediction run" value={f.lockedPrediction.runAt.toLocaleString()} />
               <Meta label="Engine" value={f.lockedPrediction.engineIdentifier} mono />
+              {habit.habit && (
+                <Meta
+                  label="Usually sizes by"
+                  value={`${sizingHabitLabel(habit.habit)}${habit.other ? ` — ${habit.other}` : ""}`}
+                />
+              )}
             </dl>
 
             {/*
@@ -276,7 +288,13 @@ export default async function ClientFeedbackPage({
                   <strong>{evaluations.length}</strong> candidate
                   {evaluations.length === 1 ? "" : "s"} evaluated
                   {" · "}
-                  <span style={{ color: "#34d399" }}>{fits} fit</span>
+                  <span style={{ color: "#34d399" }}>{fits} fit well</span>
+                  {close > 0 && (
+                    <>
+                      {" · "}
+                      <span style={{ color: "#fbbf24" }}>{close} close</span>
+                    </>
+                  )}
                   {" · "}
                   <span style={{ color: misses > 0 ? "#f87171" : "#9ca3af" }}>{misses} did not</span>
                   {corrections > 0 && (
@@ -296,7 +314,7 @@ export default async function ClientFeedbackPage({
                         <th style={cellStyle}>Size / option worn</th>
                         <th style={cellStyle}>Fit</th>
                         <th style={cellStyle}>Reasons</th>
-                        <th style={cellStyle}>Known-good size</th>
+                        <th style={cellStyle}>Known-good / usual size</th>
                         <th style={cellStyle}>Notes</th>
                         <th style={cellStyle}>Photo</th>
                       </tr>
@@ -338,11 +356,16 @@ export default async function ClientFeedbackPage({
                               <td
                                 style={{
                                   ...cellStyle,
-                                  color: ev.fits ? "#34d399" : "#f87171",
+                                  color:
+                                    levelOf(ev) === "fits"
+                                      ? "#34d399"
+                                      : levelOf(ev) === "close"
+                                        ? "#fbbf24"
+                                        : "#f87171",
                                   fontWeight: 600,
                                 }}
                               >
-                                {ev.fits ? "Fitted" : "Did not fit"}
+                                {fitLevelLabel(levelOf(ev))}
                               </td>
                               <td style={{ ...cellStyle, maxWidth: 260 }}>
                                 {ev.failureReasons.length === 0 ? (
@@ -377,9 +400,14 @@ export default async function ClientFeedbackPage({
                                     }}
                                     rowSpan={row.feedback.evaluations.length}
                                   >
-                                    {row.feedback.knownGoodSize ?? (
-                                      <span style={{ color: "#6b7280" }}>—</span>
-                                    )}
+                                    {row.feedback.knownGoodSize ??
+                                      (row.feedback.usualSizes.length > 0 ? (
+                                        <span style={{ color: "#d1d5db", fontWeight: 400 }}>
+                                          usual: {row.feedback.usualSizes.join(" or ")}
+                                        </span>
+                                      ) : (
+                                        <span style={{ color: "#6b7280" }}>—</span>
+                                      ))}
                                   </td>
                                   <td
                                     style={{ ...cellStyle, maxWidth: 280, whiteSpace: "pre-wrap" }}

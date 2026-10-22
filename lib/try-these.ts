@@ -129,7 +129,7 @@ export const FIT_INSTRUCTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: "Where a finger lists two options",
-    body: "Try both, one on each hand where you can, and keep whichever sits flatter against the nail. Either is a reasonable choice — that is why both are listed.",
+    body: "Try both on that same finger, one after the other, and rate each one. It's fine if both fit — that tells us both sizes work for you.",
   },
   {
     heading: "If nothing on the list fits",

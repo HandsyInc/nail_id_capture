@@ -5,7 +5,11 @@ import { useState, useTransition } from 'react';
 import {
   CANDIDATE_LABEL,
   FIT_FAILURE_REASONS,
+  FIT_LEVELS,
+  SIZING_HABITS,
+  USUAL_SIZE_CHOICES,
   type CandidateRef,
+  type FitLevel,
 } from '@/lib/try-these-feedback';
 import {
   submitBundledValidationFeedback,
@@ -40,6 +44,40 @@ import {
 
 const MAX_PHOTO_BYTES = 3.5 * 1024 * 1024;
 
+/**
+ * Phone photos are often 3–6 MB each, so a single one could exceed the
+ * request limit. Every photo is resized in the browser before sending
+ * (longest side 1600 px, JPEG) — plenty of detail to see how a tip sits,
+ * at roughly a tenth of the size. If a photo can't be decoded here (e.g. an
+ * unsupported format), the original is sent and the size check still runs.
+ */
+const PHOTO_MAX_EDGE = 1600;
+const PHOTO_QUALITY = 0.8;
+
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export type BundleFinger = {
   handFinger: string;
   label: string;
@@ -71,28 +109,28 @@ export function BundleFeedbackForm({
     if (isPending || state.status === 'success') return; // no duplicate writes
 
     const form = e.currentTarget;
+    const formData = new FormData(form);
 
-    // Fail before sending, not after: a 3-shape bundle can carry 30 photo
-    // inputs against a 4.5 MB body limit, and a rejected POST would lose
-    // every answer on the page.
-    let total = 0;
-    let count = 0;
-    for (const input of Array.from(form.querySelectorAll<HTMLInputElement>('input[type="file"]'))) {
-      for (const file of Array.from(input.files ?? [])) {
-        total += file.size;
+    startTransition(async () => {
+      // Shrink every attached photo first, then check the total. Fail before
+      // sending, not after: a rejected POST would lose every answer.
+      let total = 0;
+      let count = 0;
+      for (const [key, value] of Array.from(formData.entries())) {
+        if (!(value instanceof File) || value.size === 0) continue;
+        const small = await shrinkPhoto(value);
+        formData.set(key, small);
+        total += small.size;
         count++;
       }
-    }
-    if (total > MAX_PHOTO_BYTES) {
-      setState({
-        status: 'error',
-        message: `Your ${count} photo${count === 1 ? '' : 's'} total ${(total / 1048576).toFixed(1)} MB, which is too large to send at once (limit ${(MAX_PHOTO_BYTES / 1048576).toFixed(1)} MB). Remove a few and submit again — your written answers are still here.`,
-      });
-      return;
-    }
+      if (total > MAX_PHOTO_BYTES) {
+        setState({
+          status: 'error',
+          message: `Your ${count} photo${count === 1 ? '' : 's'} total ${(total / 1048576).toFixed(1)} MB, which is too large to send at once (limit ${(MAX_PHOTO_BYTES / 1048576).toFixed(1)} MB). Remove a few and submit again — your written answers are still here.`,
+        });
+        return;
+      }
 
-    const formData = new FormData(form);
-    startTransition(async () => {
       const result = await submitBundledValidationFeedback(
         bundleToken,
         { status: 'idle' },
@@ -142,9 +180,13 @@ export function BundleFeedbackForm({
         </p>
       )}
 
+      <RatingKey />
+
       {shapes.map((shape) => (
         <ShapeSection key={shape.rowToken} shape={shape} disabled={isPending} />
       ))}
+
+      <SizingHabitQuestion disabled={isPending} />
 
       <button
         type="submit"
@@ -258,7 +300,7 @@ function FingerBlock({
 
   // Verdict per offered option, held here so the known-size follow-up can
   // depend on BOTH having failed.
-  const [verdicts, setVerdicts] = useState<Record<CandidateRef, 'fits' | 'no_fit' | ''>>({
+  const [verdicts, setVerdicts] = useState<Record<CandidateRef, FitLevel | ''>>({
     option_1: '',
     option_2: '',
   });
@@ -313,17 +355,25 @@ function FingerBlock({
             Neither recommendation worked. What size do you normally wear that fits?
           </p>
           <p style={{ fontSize: '0.78rem', color: '#d6a860', margin: '0.2rem 0 0.5rem' }}>
-            This is the answer we should have given you — it tells us what to correct.
+            This is the answer we should have given you — it tells us what to correct. If two
+            sizes both work for you, pick both.
           </p>
-          <input
-            type="text"
-            name={`${prefix}.knownGoodSize`}
-            className="handsy-field"
-            placeholder="e.g. Natural - 4"
-            disabled={disabled}
-            style={{ width: '100%' }}
-          />
+          <SizePair name={`${prefix}.knownGoodSize`} disabled={disabled} />
         </div>
+      )}
+
+      {anyAssessed && !allFailed && (
+        <>
+          <p style={{ ...labelStyle, marginTop: '0.75rem' }}>
+            Your usual size for this finger (optional)
+          </p>
+          <p style={hintStyle}>
+            If you already wear this brand and shape, which size do you normally use on this
+            finger? If two sizes both work for you, pick both. This tells us whether we matched
+            the size you already trust, or found a different one that also works.
+          </p>
+          <SizePair name={`${prefix}.usualSize`} disabled={disabled} />
+        </>
       )}
 
       {anyAssessed && (
@@ -339,6 +389,7 @@ function FingerBlock({
           />
 
           <p style={{ ...labelStyle, marginTop: '0.75rem' }}>Photo (optional)</p>
+          <p style={hintStyle}>If a size didn&apos;t fit, one photo from the side helps us see why.</p>
           <input
             type="file"
             name={`${prefix}.photo`}
@@ -367,8 +418,8 @@ function CandidateBlock({
   prefix: string;
   candidate: CandidateRef;
   label: string;
-  verdict: 'fits' | 'no_fit' | '';
-  onVerdict: (v: 'fits' | 'no_fit') => void;
+  verdict: FitLevel | '';
+  onVerdict: (v: FitLevel) => void;
   disabled: boolean;
 }) {
   const key = `${prefix}.${candidate}`;
@@ -389,25 +440,26 @@ function CandidateBlock({
         {CANDIDATE_LABEL[candidate]} — {label}
       </p>
 
-      {(['fits', 'no_fit'] as const).map((v) => (
-        <label key={v} style={optionStyle}>
+      {FIT_LEVELS.map((lv) => (
+        <label key={lv.value} style={optionStyle}>
           <input
             type="radio"
             name={`${key}.verdict`}
-            value={v}
+            value={lv.value}
             disabled={disabled}
-            checked={verdict === v}
-            onChange={() => onVerdict(v)}
+            checked={verdict === lv.value}
+            onChange={() => onVerdict(lv.value)}
           />{' '}
-          {/* Copy only — the stored value stays 'fits' / 'no_fit'. */}
-          {v === 'fits' ? 'Fit' : 'Did not fit'}
+          {lv.label}
         </label>
       ))}
 
-      {verdict === 'no_fit' && (
+      {(verdict === 'no_fit' || verdict === 'close') && (
         <div style={{ marginTop: '0.4rem' }}>
           <p style={{ ...labelStyle, fontSize: '0.82rem' }}>
-            What was wrong? (choose all that apply)
+            {verdict === 'close'
+              ? "What wasn't quite right? (optional, choose all that apply)"
+              : 'What was wrong? (choose all that apply)'}
           </p>
           {FIT_FAILURE_REASONS.map((r) => (
             <label key={r.value} style={optionStyle}>
@@ -417,7 +469,8 @@ function CandidateBlock({
                 value={r.value}
                 disabled={disabled}
               />{' '}
-              {r.label}
+              <strong style={{ fontWeight: 500 }}>{r.label}</strong>
+              {r.hint && <span style={{ color: '#9ca3af' }}>: {r.hint}</span>}
             </label>
           ))}
         </div>
@@ -425,6 +478,143 @@ function CandidateBlock({
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+
+function RatingKey() {
+  return (
+    <section
+      style={{
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '0.9rem 1rem',
+        margin: '1rem 0 0',
+      }}
+    >
+      <p style={{ fontWeight: 600, fontSize: '0.9rem', margin: 0 }}>
+        How did each size sit on your nail?
+      </p>
+      <ul style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0.4rem 0', paddingLeft: '1.1rem' }}>
+        <li>
+          <strong style={{ color: '#d1d5db' }}>Fits well:</strong> meets both sidewalls, sits
+          flat, nothing to change
+        </li>
+        <li>
+          <strong style={{ color: '#d1d5db' }}>Close, I&apos;d wear it:</strong> almost right,
+          but not quite perfect
+        </li>
+        <li>
+          <strong style={{ color: '#d1d5db' }}>Did not fit:</strong> I wouldn&apos;t wear this
+          size
+        </li>
+      </ul>
+      <p style={{ fontSize: '0.8rem', color: '#9ca3af', margin: 0, fontStyle: 'italic' }}>
+        &ldquo;Close&rdquo; answers are some of the most useful ones we get. They show us
+        exactly where the line between two sizes is.
+      </p>
+    </section>
+  );
+}
+
+/** One or two sizes from the product ladder. Second appears on request. */
+function SizePair({ name, disabled }: { name: string; disabled: boolean }) {
+  const [second, setSecond] = useState(false);
+  const select = (n: string, placeholder: string) => (
+    <select
+      name={n}
+      defaultValue=""
+      disabled={disabled}
+      className="handsy-field"
+      style={{ width: '100%', marginTop: '0.3rem' }}
+    >
+      <option value="">{placeholder}</option>
+      {USUAL_SIZE_CHOICES.map((c) => (
+        <option key={c} value={c}>
+          {c}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <div>
+      {select(`${name}1`, 'Choose a size')}
+      {second ? (
+        select(`${name}2`, 'Choose a second size')
+      ) : (
+        <button
+          type="button"
+          onClick={() => setSecond(true)}
+          disabled={disabled}
+          style={{
+            marginTop: '0.4rem',
+            background: 'none',
+            border: 'none',
+            color: '#93c5fd',
+            padding: 0,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          + add a second size
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SizingHabitQuestion({ disabled }: { disabled: boolean }) {
+  const [choice, setChoice] = useState('');
+  return (
+    <section
+      style={{
+        marginTop: '2rem',
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '1rem',
+      }}
+    >
+      <h2 style={{ fontSize: '1.05rem', margin: '0 0 0.4rem' }}>
+        One last question about how you usually wear press-ons
+      </h2>
+      <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0 0 0.75rem' }}>
+        Everyone has their own way of getting a set to fit. Knowing yours helps us read your
+        answers above correctly. If you usually size up and file, a size that looks &ldquo;too
+        small&rdquo; to you may still match your nail exactly. It isn&apos;t a wrong answer,
+        it&apos;s just how you work.
+      </p>
+      <p style={labelStyle}>When you pick a size for yourself, you usually:</p>
+      {SIZING_HABITS.map((h) => (
+        <label key={h.value} style={optionStyle}>
+          <input
+            type="radio"
+            name="__wearer.sizingHabit"
+            value={h.value}
+            disabled={disabled}
+            checked={choice === h.value}
+            onChange={() => setChoice(h.value)}
+          />{' '}
+          {h.label}
+        </label>
+      ))}
+      {choice === 'other' && (
+        <input
+          type="text"
+          name="__wearer.sizingHabitOther"
+          className="handsy-field"
+          placeholder="Tell us how you usually size"
+          disabled={disabled}
+          style={{ width: '100%', marginTop: '0.3rem' }}
+        />
+      )}
+    </section>
+  );
+}
+
+const hintStyle: React.CSSProperties = {
+  fontSize: '0.78rem',
+  color: '#9ca3af',
+  margin: '0 0 0.25rem',
+};
 
 const labelStyle: React.CSSProperties = {
   fontWeight: 600,

@@ -45,7 +45,56 @@ export const STYLE_META_KEY = "__style";
 
 export type StyleMeta = {
   notTried: boolean;
+  /**
+   * How this wearer usually sizes for themselves (asked once per person,
+   * stored on every style row of the bundle). Lets a "different from my
+   * usual size" answer be read as habit rather than as an engine miss.
+   */
+  sizingHabit?: SizingHabit | null;
+  sizingHabitOther?: string | null;
 };
+
+// ---------------------------------------------------------------------------
+// Sizing habit (per wearer) — added Oct 2026, Cohort 1
+// ---------------------------------------------------------------------------
+
+export const SIZING_HABITS = [
+  { value: "exact", label: "Pick the size that matches my nail as it is" },
+  { value: "size_up_file", label: "Size up and file the sides down to fit" },
+  { value: "size_down", label: "Size down, so the tip sits just inside my sidewalls" },
+  { value: "depends", label: "It depends on the brand or shape" },
+  { value: "other", label: "Something else" },
+] as const;
+
+export type SizingHabit = (typeof SIZING_HABITS)[number]["value"];
+
+export function sizingHabitLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return SIZING_HABITS.find((h) => h.value === value)?.label ?? value;
+}
+
+export function readSizingHabit(items: unknown): { habit: string | null; other: string | null } {
+  if (!items || typeof items !== "object") return { habit: null, other: null };
+  const meta = (items as Record<string, unknown>)[STYLE_META_KEY] as StyleMeta | undefined;
+  return { habit: meta?.sizingHabit ?? null, other: meta?.sizingHabitOther ?? null };
+}
+
+// ---------------------------------------------------------------------------
+// Fit rating — three levels (added Oct 2026). `fits` stays the boolean every
+// existing reader uses: "close" (would wear it) counts as fitting.
+// ---------------------------------------------------------------------------
+
+export const FIT_LEVELS = [
+  { value: "fits", label: "Fits well" },
+  { value: "close", label: "Close, I'd wear it" },
+  { value: "no_fit", label: "Did not fit" },
+] as const;
+
+export type FitLevel = (typeof FIT_LEVELS)[number]["value"];
+
+export function fitLevelLabel(level: FitLevel): string {
+  return FIT_LEVELS.find((l) => l.value === level)?.label ?? level;
+}
 
 // ---------------------------------------------------------------------------
 // Failure vocabulary
@@ -62,13 +111,28 @@ export type StyleMeta = {
  *   added "Cuticle mismatch", "Tapers too early"
  */
 export const FIT_FAILURE_REASONS = [
-  { value: "too_narrow", label: "Too narrow" },
-  { value: "too_wide", label: "Too wide" },
-  { value: "apex_too_high", label: "Apex too high" },
-  { value: "too_flat", label: "Too flat" },
-  { value: "cuticle_mismatch", label: "Cuticle mismatch" },
-  { value: "tapers_too_early", label: "Tapers too early" },
-  { value: "other", label: "Other" },
+  { value: "too_narrow", label: "Too narrow", hint: "" },
+  { value: "too_wide", label: "Too wide", hint: "" },
+  {
+    value: "apex_too_high",
+    label: "Apex too high",
+    hint: "the tip arches higher than my nail, leaving a gap underneath the middle",
+  },
+  {
+    value: "too_flat",
+    label: "Too flat",
+    hint: "the tip doesn't curve enough, leaving gaps at the sides",
+  },
+  // Added Oct 2026 (founder approved): the transverse opposite of "too flat".
+  // Distinct from "apex too high", which is about height along the nail.
+  {
+    value: "pinches_sides",
+    label: "Pinches the sides",
+    hint: "the tip curls tighter than the nail and presses into the sidewalls",
+  },
+  { value: "cuticle_mismatch", label: "Cuticle mismatch", hint: "" },
+  { value: "tapers_too_early", label: "Tapers too early", hint: "" },
+  { value: "other", label: "Other", hint: "" },
 ] as const;
 
 export type FitFailureReason = (typeof FIT_FAILURE_REASONS)[number]["value"];
@@ -117,8 +181,14 @@ export type CandidateEvaluation = {
    * time so the record still reads correctly if display changes later.
    */
   label: string;
+  /** True for "fits" and "close". Kept for every existing reader. */
   fits: boolean;
-  /** Empty when it fitted. Multi-select otherwise. */
+  /**
+   * Three-level rating (Oct 2026+). Absent on older records, where it is
+   * derived from `fits`.
+   */
+  fitLevel?: FitLevel;
+  /** Empty when it fitted well. Multi-select for "close" and "did not fit". */
   failureReasons: string[];
 };
 
@@ -130,9 +200,26 @@ export type FingerFeedback = {
    * so it has no verdict and no reasons.
    */
   knownGoodSize: string | null;
+  /**
+   * Optional (Oct 2026+): the size(s) the wearer usually wears on this
+   * finger, asked whether or not HANDSY's option fitted. One or two
+   * entries, e.g. ["Natural 4", "Natural 4.5"]. Empty on older records.
+   */
+  usualSizes: string[];
   notes: string | null;
   photoKey: string | null;
 };
+
+/** Natural/Sculpted × size ladder, for the usual-size dropdowns. */
+export const USUAL_SIZE_CHOICES: string[] = ["Natural", "Sculpted"].flatMap((c) =>
+  ["00", "0", "1", "2", "3", "4", "4.5", "5", "5.5", "6", "6.5", "7", "8", "9"].map(
+    (s) => `${c} ${s}`,
+  ),
+);
+
+export function levelOf(e: CandidateEvaluation): FitLevel {
+  return e.fitLevel ?? (e.fits ? "fits" : "no_fit");
+}
 
 /** True when every offered option the artist assessed failed. */
 export function bothOptionsFailed(f: FingerFeedback): boolean {
@@ -169,7 +256,7 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
   if (Array.isArray(r.evaluations)) {
     // Typed loosely on purpose: `candidate` is whatever was stored, which
     // for the short-lived intermediate shape could be "known_size".
-    const all = (r.evaluations as Array<{ candidate: string; label?: string; fits?: boolean; failureReasons?: string[] }>).filter(
+    const all = (r.evaluations as Array<{ candidate: string; label?: string; fits?: boolean; fitLevel?: string; failureReasons?: string[] }>).filter(
       (e) => e && typeof e.candidate === "string",
     );
 
@@ -182,6 +269,9 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
         candidate: e.candidate as CandidateRef,
         label: typeof e.label === "string" ? e.label : e.candidate,
         fits: e.fits === true,
+        ...(e.fitLevel === "fits" || e.fitLevel === "close" || e.fitLevel === "no_fit"
+          ? { fitLevel: e.fitLevel as FitLevel }
+          : {}),
         failureReasons: Array.isArray(e.failureReasons) ? e.failureReasons : [],
       }));
 
@@ -192,6 +282,9 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
         (typeof r.knownSizeWorn === "string" && r.knownSizeWorn) ||
         legacyKnown?.label ||
         null,
+      usualSizes: Array.isArray(r.usualSizes)
+        ? (r.usualSizes as unknown[]).filter((v): v is string => typeof v === "string")
+        : [],
       notes: typeof r.notes === "string" ? r.notes : null,
       photoKey: typeof r.photoKey === "string" ? r.photoKey : null,
     };
@@ -216,6 +309,7 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
       },
     ],
     knownGoodSize: null,
+    usualSizes: [],
     notes: legacy.notes ?? null,
     photoKey: legacy.photoKey ?? null,
   };
@@ -224,7 +318,10 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
 /** One-line summary for the founder review table. */
 export function summariseFinger(f: FingerFeedback): string {
   const fitted = f.evaluations.filter((e) => e.fits);
-  if (fitted.length > 0) return `${fitted.map((e) => e.label).join(", ")} fit`;
+  if (fitted.length > 0)
+    return fitted
+      .map((e) => `${e.label} ${levelOf(e) === "close" ? "close" : "fit"}`)
+      .join(", ");
   if (f.evaluations.length === 0) return "Not assessed";
   return f.knownGoodSize
     ? `Neither fit — wears ${f.knownGoodSize}`
