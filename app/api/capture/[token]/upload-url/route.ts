@@ -52,6 +52,14 @@ export async function POST(
     );
   }
 
+  // A recapture link only accepts the photos the founder asked for.
+  if (validation.shotIndexes && !validation.shotIndexes.includes(index)) {
+    return NextResponse.json(
+      { error: "This photo isn't part of this retake link." },
+      { status: 400 }
+    );
+  }
+
   try {
     const key = captureObjectKey(validation.token, index);
     const presigned = presignR2Put({ key, expiresInSeconds: 900 });

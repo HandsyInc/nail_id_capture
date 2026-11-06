@@ -28,7 +28,11 @@ export default async function CaptureV2Page({
   }
 
   return (
-    <CaptureV2Client token={result.token} debug={searchParams?.debug === '1'} />
+    <CaptureV2Client
+      token={result.token}
+      shotIndexes={result.shotIndexes}
+      debug={searchParams?.debug === '1'}
+    />
   );
 }
 

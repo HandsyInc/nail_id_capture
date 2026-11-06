@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { shotIndexesForTargets } from "@/lib/capture-v2/recapture-plan";
 
 /**
  * Single source of truth for "may this token capture right now?".
@@ -31,6 +32,11 @@ export type CaptureTokenAcceptance = {
   token: string;
   sessionId: string;
   expiresAt: Date;
+  /**
+   * Recapture links only: the CAPTURE_SEQUENCE positions the founder ticked.
+   * null = a normal capture of all shots.
+   */
+  shotIndexes: number[] | null;
 };
 
 export type CaptureTokenResult = CaptureTokenAcceptance | CaptureTokenRejection;
@@ -62,7 +68,7 @@ export async function validateCaptureToken(
   try {
     session = await prisma.captureSession.findUnique({
       where: { captureLinkToken: trimmed },
-      select: { id: true, status: true, captureLinkExpiresAt: true },
+      select: { id: true, status: true, captureLinkExpiresAt: true, type: true, recaptureTargets: true },
     });
   } catch (error) {
     // A database outage must not look like a bad link — the participant
@@ -112,6 +118,8 @@ export async function validateCaptureToken(
     token: trimmed,
     sessionId: session.id,
     expiresAt: session.captureLinkExpiresAt,
+    shotIndexes:
+      session.type === "RECAPTURE" ? shotIndexesForTargets(session.recaptureTargets) : null,
   };
 }
 

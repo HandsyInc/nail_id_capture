@@ -31,17 +31,23 @@ export async function POST(
 
     console.log('[capture/submit] finalizing session', params.token);
 
+    // A recapture link is complete once the photos it asked for are in;
+    // a normal link needs all TOTAL_SHOTS.
+    const plan = validation.shotIndexes;
+    const expected = plan ? plan.length : TOTAL_SHOTS;
     const imageCount = await prisma.captureImage.count({
-      where: { sessionId: validation.sessionId },
+      where: plan
+        ? { sessionId: validation.sessionId, sequenceNumber: { in: plan } }
+        : { sessionId: validation.sessionId },
     });
 
-    if (imageCount < TOTAL_SHOTS) {
+    if (imageCount < expected) {
       return NextResponse.json(
         {
-          error: `Only ${imageCount} of ${TOTAL_SHOTS} photos have been received. Please retry the missing shots before finishing.`,
+          error: `Only ${imageCount} of ${expected} photos have been received. Please retry the missing shots before finishing.`,
           code: 'INCOMPLETE',
           received: imageCount,
-          expected: TOTAL_SHOTS,
+          expected,
         },
         { status: 409 }
       );

@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import LiveCaptureView from '@/components/capture-v2/LiveCaptureView';
 import {
   CAPTURE_SEQUENCE,
-  TOTAL_SHOTS,
   type ShotSpec,
   type ShotType,
 } from '@/lib/capture-v2/shot-spec';
@@ -94,9 +93,10 @@ const SECTION_INTROS: Record<ShotType, SectionIntro> = {
   },
 };
 
-function isNewSection(index: number): boolean {
-  if (index === 0) return true;
-  return CAPTURE_SEQUENCE[index].shotType !== CAPTURE_SEQUENCE[index - 1].shotType;
+/** True when position `pos` in the plan starts a new kind of photo. */
+function isNewSection(plan: number[], pos: number): boolean {
+  if (pos === 0) return true;
+  return CAPTURE_SEQUENCE[plan[pos]].shotType !== CAPTURE_SEQUENCE[plan[pos - 1]].shotType;
 }
 
 /** Everything needed to (re)upload one shot. Held only until it succeeds. */
@@ -166,12 +166,25 @@ async function uploadShot(token: string, index: number, shot: PendingShot): Prom
 
 export default function CaptureV2Client({
   token,
+  shotIndexes = null,
   debug = false,
 }: {
   token: string;
+  /**
+   * Recapture links: the CAPTURE_SEQUENCE positions to take, in order.
+   * null = a normal capture of every shot.
+   */
+  shotIndexes?: number[] | null;
   debug?: boolean;
 }) {
-  const [currentShotIndex, setCurrentShotIndex] = useState(0);
+  // The shots this link asks for. Positions in CAPTURE_SEQUENCE are kept
+  // as-is, so each photo is stored exactly as it would be in a full capture.
+  const plan = useMemo(
+    () => (shotIndexes && shotIndexes.length ? shotIndexes : CAPTURE_SEQUENCE.map((_, i) => i)),
+    [shotIndexes]
+  );
+  const [pos, setPos] = useState(0);
+  const currentShotIndex = plan[pos];
   const [step, setStep] = useState<'capture' | 'section-intro' | 'complete'>('section-intro');
 
   // Render state.
@@ -226,12 +239,12 @@ export default function CaptureV2Client({
     // Fire and continue — the participant is never blocked on the network.
     startUpload(index, { file, hMatrix, spec });
 
-    const nextIndex = index + 1;
-    if (nextIndex >= TOTAL_SHOTS) {
+    const nextPos = pos + 1;
+    if (nextPos >= plan.length) {
       setStep('complete');
     } else {
-      setCurrentShotIndex(nextIndex);
-      setStep(isNewSection(nextIndex) ? 'section-intro' : 'capture');
+      setPos(nextPos);
+      setStep(isNewSection(plan, nextPos) ? 'section-intro' : 'capture');
     }
   }
 
@@ -297,10 +310,10 @@ export default function CaptureV2Client({
             {currentShot.label}
           </p>
           <p style={{ marginBottom: '1rem', color: '#6b7280', fontSize: '0.875rem' }}>
-            Shot {currentShotIndex + 1} of {CAPTURE_SEQUENCE.length} — {currentShot.instruction}
+            Shot {pos + 1} of {plan.length} — {currentShot.instruction}
           </p>
           <p style={{ marginBottom: '1rem', color: '#6b7280', fontSize: '0.75rem' }}>
-            Saved so far: {uploadedCount} of {CAPTURE_SEQUENCE.length}
+            Saved so far: {uploadedCount} of {plan.length}
           </p>
           <LiveCaptureView
             onPhotoTaken={handlePhotoTaken}
@@ -313,6 +326,7 @@ export default function CaptureV2Client({
       {step === 'complete' && (
         <CompletionPanel
           token={token}
+          plan={plan}
           outcomes={outcomes}
           outcomeRef={outcomeRef}
           uploadsRef={uploadsRef}
@@ -327,6 +341,7 @@ export default function CaptureV2Client({
 
 function CompletionPanel({
   token,
+  plan,
   outcomes,
   outcomeRef,
   uploadsRef,
@@ -335,6 +350,7 @@ function CompletionPanel({
   startUpload,
 }: {
   token: string;
+  plan: number[];
   outcomes: Record<number, ShotOutcome>;
   outcomeRef: React.MutableRefObject<Map<number, ShotOutcome>>;
   uploadsRef: React.MutableRefObject<Map<number, Promise<void>>>;
@@ -346,7 +362,7 @@ function CompletionPanel({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const total = CAPTURE_SEQUENCE.length;
+  const total = plan.length;
   const uploaded = Object.values(outcomes).filter((o) => o === 'done').length;
   const inFlight = Object.values(outcomes).filter((o) => o === 'uploading').length;
   const failed = Object.values(outcomes).filter((o) => o === 'error').length;
@@ -387,7 +403,7 @@ function CompletionPanel({
         throw new Error(
           `${stillFailed.length} photo${stillFailed.length === 1 ? '' : 's'} could not be uploaded (shot${
             stillFailed.length === 1 ? '' : 's'
-          } ${stillFailed.map((i) => i + 1).join(', ')}). ${firstReason ?? ''} Tap Try Again — your photos are still here.`
+          } ${stillFailed.map((i) => plan.indexOf(i) + 1).join(', ')}). ${firstReason ?? ''} Tap Try Again — your photos are still here.`
         );
       }
 

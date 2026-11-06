@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-23T17:01:58.449Z",
+  "generatedAt": "2026-10-25T13:02:56.316Z",
   "deltaMm": 0.15,
   "narrowFactor": 0.95,
   "since": "2026-10-21T20:00:00-04:00",
@@ -15,6 +15,22 @@
     "cmvky8ryq004cdo8zocjshi28": {
       "LEFT_RING": "Natural 2",
       "LEFT_PINKY": "Natural 6"
+    },
+    "cmvmwqm4b007ddo8zs0574gtm": {
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 5",
+      "LEFT_RING": "Natural 6.5",
+      "RIGHT_MIDDLE": "Sculpted 5.5",
+      "RIGHT_RING": "Natural 7"
+    },
+    "cmvmwqlk4007cdo8zec2eousw": {
+      "LEFT_MIDDLE": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 6"
+    },
+    "cmvmwql08007bdo8z1zrq1bkt": {
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_RING": "Natural 6",
+      "RIGHT_RING": "Natural 6"
     },
     "cmvjszi4k003cdo8z2jlddb7w": {
       "LEFT_INDEX": "Natural 5.5",
@@ -41,6 +57,24 @@
       "RIGHT_INDEX": "Natural 4",
       "RIGHT_MIDDLE": "Natural 2",
       "RIGHT_RING": "Natural 2"
+    },
+    "cmvnu7a8i007kdo8ztqhuyadp": {
+      "LEFT_THUMB": "Sculpted 2",
+      "LEFT_MIDDLE": "Natural 6",
+      "RIGHT_THUMB": "Sculpted 2",
+      "RIGHT_INDEX": "Natural 6.5",
+      "RIGHT_RING": "Natural 7"
+    },
+    "cmvnu79p3007jdo8z4ca1fh96": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_RING": "Natural 6.5",
+      "RIGHT_THUMB": "Sculpted 2",
+      "RIGHT_INDEX": "Natural 6"
+    },
+    "cmvnu793d007ido8zr92b4nsb": {
+      "LEFT_INDEX": "Natural 6.5",
+      "LEFT_MIDDLE": "Natural 6.5",
+      "RIGHT_INDEX": "Natural 6.5"
     },
     "cmvkzmbnh004sdo8zjvm64f0d": {
       "LEFT_RING": "Natural 5.5",
@@ -290,6 +324,42 @@
       "RIGHT_INDEX": "Natural 5",
       "RIGHT_MIDDLE": "Natural 4",
       "RIGHT_RING": "Natural 4.5"
+    },
+    "cmw5do6q400a9do8zz14a7290": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 5.5"
+    },
+    "cmw5do7cl00aado8zb5om3gmi": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 5",
+      "RIGHT_RING": "Natural 6",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw5do7wn00abdo8zxpmxy4ug": {
+      "LEFT_INDEX": "Natural 4.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 6.5",
+      "RIGHT_MIDDLE": "Sculpted 3",
+      "RIGHT_RING": "Sculpted 4.5",
+      "RIGHT_PINKY": "Natural 7"
     }
+  },
+  "cohort2": {
+    "generatedAt": "2026-11-06T20:03:55.367Z",
+    "rule": "Almond/Coffin: closest Natural width, no size-up (if equal to locked, one Natural narrower). Stiletto: one size wider (none wider: one narrower). Ties/artist-confirm/no-fit/excluded: none."
   }
 }

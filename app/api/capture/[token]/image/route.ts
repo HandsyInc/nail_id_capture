@@ -90,6 +90,14 @@ export async function POST(
       );
     }
 
+    // A recapture link only accepts the photos the founder asked for.
+    if (validation.shotIndexes && !validation.shotIndexes.includes(index)) {
+      return NextResponse.json(
+        { error: "This photo isn't part of this retake link." },
+        { status: 400 }
+      );
+    }
+
     // The key is always recomputed from (token, index). A client-supplied
     // storageKey is treated as an assertion to verify, never as a value to
     // store, so a row can only ever point inside its own session's prefix.

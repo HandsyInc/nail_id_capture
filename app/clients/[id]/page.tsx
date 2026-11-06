@@ -259,7 +259,7 @@ const products = await prisma.product.findMany({
       </ul>
       <div style={{ marginTop: "0.5rem", color: "#9ca3af", fontSize: "0.78rem" }}>
         No measurements were recorded for these. Use the form below to request replacements —
-        the capture flow currently reshoots the full sequence, so one request covers them all.
+        tick each one below; the retake link asks only for the photos you tick.
       </div>
     </div>
   )}
@@ -274,26 +274,31 @@ const products = await prisma.product.findMany({
         "use server";
 
         const parentCaptureSessionId = String(formData.get("parentCaptureSessionId"));
-        const hand = String(formData.get("hand"));
-        const finger = String(formData.get("finger"));
         const recaptureReason = String(formData.get("recaptureReason")) as
           | "PHOTO_ISSUE"
           | "MEASUREMENT_CONFIRMATION"
           | "OTHER";
         const recaptureNote = String(formData.get("recaptureNote") || "");
 
+        // One target per ticked finger, each with the ticked photo types.
+        const views = (["TOP", "FRONT", "SIDE"] as const).filter(
+          (v) => formData.get(`view_${v}`) === "on",
+        );
+        const recaptureTargets = (["LEFT", "RIGHT"] as const).flatMap((h) =>
+          (["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"] as const)
+            .filter((f) => formData.get(`finger_${h}_${f}`) === "on")
+            .map((f) => ({ hand: h, finger: f, views: [...views] })),
+        );
+        if (recaptureTargets.length === 0 || views.length === 0) {
+          throw new Error("Tick at least one finger and one photo type for the retake.");
+        }
+
         await startRecaptureSession({
           clientId: client.id,
           parentCaptureSessionId,
           recaptureReason,
           recaptureNote,
-          recaptureTargets: [
-            {
-              hand: hand as "LEFT" | "RIGHT",
-              finger: finger as "THUMB" | "INDEX" | "MIDDLE" | "RING" | "PINKY",
-              views: ["TOP", "FRONT", "SIDE"],
-            },
-          ],
+          recaptureTargets,
         });
       }}
     >
@@ -303,39 +308,51 @@ const products = await prisma.product.findMany({
         value={client.captureSessions.find((session: any) => session.type === "INITIAL" && session.status === "SUBMITTED")?.id}
       />
 
+      <p style={{ marginBottom: "0.25rem" }}>Fingers to retake (tick all that apply):</p>
+      <table style={{ borderCollapse: "collapse", marginBottom: "0.75rem" }}>
+        <thead>
+          <tr>
+            <th></th>
+            {["Thumb", "Index", "Middle", "Ring", "Pinky"].map((f) => (
+              <th key={f} style={{ padding: "2px 8px", fontWeight: 500 }}>{f}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(["LEFT", "RIGHT"] as const).map((h) => (
+            <tr key={h}>
+              <td style={{ paddingRight: "8px" }}>{h === "LEFT" ? "Left hand" : "Right hand"}</td>
+              {(["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"] as const).map((f) => (
+                <td key={f} style={{ textAlign: "center" }}>
+                  <input
+                    type="checkbox"
+                    name={`finger_${h}_${f}`}
+                    aria-label={`${h} ${f}`}
+                    defaultChecked={unusableTargets.some(
+                      (t: any) => String(t.hand).toUpperCase() === h && String(t.finger).toUpperCase() === f,
+                    )}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p style={{ marginBottom: "0.25rem" }}>Photos to retake for those fingers:</p>
       <p>
+        <label style={{ marginRight: "1rem" }}>
+          <input type="checkbox" name="view_TOP" defaultChecked /> Top-down
+        </label>
+        <label style={{ marginRight: "1rem" }}>
+          <input type="checkbox" name="view_FRONT" /> Front (curve)
+        </label>
         <label>
-          Hand{" "}
-          <select
-  name="hand"
-  required
-  style={{ color: "black" }}
->
-            <option value="LEFT">Left Hand</option>
-            <option value="RIGHT">Right Hand</option>
-          </select>
+          <input type="checkbox" name="view_SIDE" /> Side
         </label>
       </p>
-
-      <p>
-        <label>
-          Finger{" "}
-          <select
-  name="finger"
-  required
-  style={{ color: "black" }}
->
-            <option value="THUMB">Thumb</option>
-            <option value="INDEX">Index</option>
-            <option value="MIDDLE">Middle</option>
-            <option value="RING">Ring</option>
-            <option value="PINKY">Pinky</option>
-          </select>
-        </label>
-      </p>
-
-      <p>
-        Required photos: Top View, Front View, Side View
+      <p style={{ color: "#9ca3af", fontSize: "0.8rem" }}>
+        The link asks only for these photos, then lets the participant submit.
       </p>
 
       <p>
