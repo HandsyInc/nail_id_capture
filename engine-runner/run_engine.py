@@ -187,7 +187,8 @@ def main():
         results[hf] = result
 
     print(json.dumps({
-        "engineIdentifier": ENGINE_IDENTIFIER,
+        # The engine file may name itself (v1.1 does); v1.0 does not, so it keeps the original label.
+        "engineIdentifier": getattr(engine, "ENGINE_IDENTIFIER", ENGINE_IDENTIFIER),
         "engineFileSha256": engine_sha256,
         "enginePath": engine_path,
         "results": results,
