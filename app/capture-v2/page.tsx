@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export default async function CaptureV2Page({
   searchParams,
 }: {
-  searchParams: { token?: string; debug?: string };
+  searchParams: { token?: string; debug?: string; native?: string };
 }) {
   const result = await validateCaptureToken(searchParams?.token);
 
@@ -32,6 +32,10 @@ export default async function CaptureV2Page({
       token={result.token}
       shotIndexes={result.shotIndexes}
       debug={searchParams?.debug === '1'}
+      // Front and side shots use the phone's own camera (tap-to-focus) by
+      // default from Dec 10, 2026. `native=rear` opens the back camera;
+      // `native=0` goes back to the in-page camera.
+      nativeProfile={searchParams?.native === 'rear' ? 'rear' : searchParams?.native === '0' ? null : 'front'}
     />
   );
 }

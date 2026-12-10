@@ -199,6 +199,49 @@ type Props = {
  * same shape of object whether the photo came from the v1 file picker or the
  * v2 live capture.
  */
+// ---------------------------------------------------------------------------
+// One camera stream for the whole capture session
+// ---------------------------------------------------------------------------
+// Asking for the camera before every shot made phones show the camera
+// permission prompt between shots, covering the instructions. The stream is
+// now kept here, outside the component, and reused for every shot that uses
+// the same camera (front or rear). It is only replaced when the next shot
+// needs the other camera, and only stopped by releaseCamera(), which the
+// capture flow calls when the session is finished.
+let sharedStream: { stream: MediaStream; facing: string } | null = null;
+
+function liveShared(facing: string): MediaStream | null {
+  if (!sharedStream || sharedStream.facing !== facing) return null;
+  const tracks = sharedStream.stream.getVideoTracks();
+  return tracks.length && tracks.every((t) => t.readyState === 'live') ? sharedStream.stream : null;
+}
+
+/**
+ * Start the video and report whether it is actually playing within `ms`.
+ * The AbortError from the <video autoPlay> race on iOS still counts as
+ * playing (autoPlay already started it).
+ */
+async function playWithin(video: HTMLVideoElement, ms: number): Promise<boolean> {
+  const started = video.play().then(
+    () => true,
+    (err: any) => {
+      if (err?.name === 'AbortError') return true;
+      throw err;
+    }
+  );
+  const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms));
+  const ok = await Promise.race([started, timeout]);
+  return ok && video.videoWidth > 0 ? true : ok && !video.paused;
+}
+
+/** Stop the session camera (turns the camera indicator off). */
+export function releaseCamera() {
+  if (sharedStream) {
+    sharedStream.stream.getTracks().forEach((t) => t.stop());
+    sharedStream = null;
+  }
+}
+
 export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -211,6 +254,15 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
   const [error, setError] = useState<string | null>(null);
   const [streamSettings, setStreamSettings] =
     useState<MediaTrackSettings | null>(null);
+
+  // If the camera hasn't come on after 4 seconds, offer a button. A tap
+  // counts as the person asking for the camera, which phones always honour.
+  const [slowStart, setSlowStart] = useState(false);
+  useEffect(() => {
+    if (status !== 'requesting') { setSlowStart(false); return; }
+    const t = setTimeout(() => setSlowStart(true), 4000);
+    return () => clearTimeout(t);
+  }, [status]);
 
 
   // Guidance state for the live prompt. Initialized here so the pill has
@@ -325,12 +377,10 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
     pendingIssueRef.current = next.issue;
   }, [shotSpec]);
 
+  // Detach this view from the camera. The stream itself stays open in
+  // sharedStream for the next shot (see releaseCamera).
   function stopStream() {
-    const stream = streamRef.current;
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
+    streamRef.current = null;
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
@@ -382,15 +432,19 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream = liveShared(desiredFacingMode);
+      if (!stream) {
+        releaseCamera();   // other camera, or a stream the system ended
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        sharedStream = { stream, facing: desiredFacingMode };
+      }
 
       // Guard: if the component unmounted while getUserMedia was in flight
       // (e.g. the user navigated to a section-intro before the camera opened),
       // release the stream and bail out rather than attaching it to a
       // detached ref.
       if (!videoRef.current) {
-        stream.getTracks().forEach(t => t.stop());
-        return;
+        return;   // stream stays in sharedStream for the next shot
       }
 
       streamRef.current = stream;
@@ -404,11 +458,19 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
         // requests. On iOS Safari this raises an AbortError on the first
         // request. We catch it here: if autoPlay already started the stream
         // the video is playing normally and we can proceed to 'streaming'.
-        try {
-          await video.play();
-        } catch (playErr: any) {
-          if (playErr?.name !== 'AbortError') throw playErr;
-          // AbortError from the autoPlay race — video is playing; continue.
+        const playOk = await playWithin(video, 3000);
+        // Safety net: if a reused camera does not start within 3 seconds,
+        // open it fresh once instead of leaving the participant stuck.
+        if (!playOk) {
+          releaseCamera();
+          const fresh = await navigator.mediaDevices.getUserMedia(constraints);
+          sharedStream = { stream: fresh, facing: desiredFacingMode };
+          stream = fresh;
+          streamRef.current = fresh;
+          video.srcObject = fresh;
+          if (!(await playWithin(video, 5000))) {
+            throw new Error('The camera did not start. Please reload the page.');
+          }
         }
       }
 
@@ -635,11 +697,11 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
 
       onPhotoTaken(normalized.file, preview, diagnostics, shotSpec); 
 
-      // Release the camera once the parent has the result. The parent decides
-      // whether to mount LiveCaptureView again (e.g., on "retake") which will
-      // re-request the stream.
-      stopStream();
-      setStatus('idle');
+      // Keep the camera running: the video stays attached and playing, so the
+      // next shot (or a retake) needs no reconnect at all. Detaching and
+      // re-attaching the stream is what left iPhones stuck on "Requesting
+      // camera access".
+      setStatus('streaming');
     } catch (err: any) {
       setError(err?.message ?? 'Failed to capture the photo.');
       setStatus('error');
@@ -726,6 +788,9 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
         <video
           ref={videoRef}
           className="absolute inset-0 w-full h-full object-cover"
+          // Front/side shots: the capture page is turned 180° for the
+          // upside-down phone, so the picture is turned back to stay as it was.
+          style={shotType !== 'top-down' ? { transform: 'rotate(180deg)' } : undefined}
           playsInline
           muted
           autoPlay
@@ -765,8 +830,16 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
         )}
         {status === 'streaming' && <GuidancePill guidance={guidance} />}
         {status === 'requesting' && (
-          <div className="absolute inset-0 flex items-center justify-center text-white/80 text-sm bg-black/60">
-            Requesting camera access&hellip;
+          <div className="absolute inset-0 flex flex-col gap-4 items-center justify-center text-white/80 text-base bg-black/60 px-6 text-center">
+            <span>Requesting camera access&hellip;</span>
+            {slowStart && (
+              <button
+                onClick={() => { releaseCamera(); startCamera(); }}
+                className="rounded-xl bg-blue-600 px-5 py-3 text-white font-medium"
+              >
+                Tap to turn the camera on
+              </button>
+            )}
           </div>
         )}
         {status === 'capturing' && (

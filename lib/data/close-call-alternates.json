@@ -356,10 +356,456 @@
       "RIGHT_MIDDLE": "Sculpted 3",
       "RIGHT_RING": "Sculpted 4.5",
       "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw5g8d4t00ajdo8ziszd6zcc": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 6.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_RING": "Natural 5.5"
+    },
+    "cmw5g8do200akdo8zb6t44284": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 7",
+      "LEFT_PINKY": "Natural 9",
+      "RIGHT_THUMB": "Natural 00",
+      "RIGHT_INDEX": "Natural 6.5",
+      "RIGHT_RING": "Natural 5.5"
+    },
+    "cmw5g8e7w00aldo8z1ay9x36p": {
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_RING": "Natural 5"
+    },
+    "cmw5l9hnb00asdo8zv5g5l6hr": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 3",
+      "LEFT_MIDDLE": "Natural 3",
+      "LEFT_RING": "Natural 4",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 4",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw5l9i8q00atdo8zgjbo14t3": {
+      "LEFT_THUMB": "Natural 00",
+      "LEFT_INDEX": "Natural 4",
+      "LEFT_MIDDLE": "Natural 3",
+      "LEFT_RING": "Natural 4",
+      "LEFT_PINKY": "Natural 6.5",
+      "RIGHT_THUMB": "Natural 00",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 4.5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw5l9itb00audo8zglahmqag": {
+      "LEFT_RING": "Natural 2",
+      "LEFT_PINKY": "Sculpted 5",
+      "RIGHT_INDEX": "Sculpted 3",
+      "RIGHT_RING": "Natural 2",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmw5nysrt00b2do8zfzhv4evo": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 6.5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw5nytfa00b3do8zycytw9k3": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 6.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 00",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 5",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw5nyu0v00b4do8zzydqj4vs": {
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 6.5",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_RING": "Natural 5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw5pq3nu00bbdo8z6daie87i": {
+      "LEFT_THUMB": "Natural 3",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 9",
+      "RIGHT_THUMB": "Natural 2",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 4",
+      "RIGHT_PINKY": "Natural 9"
+    },
+    "cmw5pq4b800bcdo8z3j7eitmi": {
+      "LEFT_THUMB": "Natural 3",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 9",
+      "RIGHT_THUMB": "Natural 2",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 4.5",
+      "RIGHT_PINKY": "Natural 9"
+    },
+    "cmw5pq4yd00bddo8zqjvsnn1f": {
+      "LEFT_THUMB": "Sculpted 1",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw6enraa00bndo8zh9dcm2j7": {
+      "LEFT_THUMB": "Natural 3",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 6",
+      "RIGHT_THUMB": "Natural 3",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 4.5",
+      "RIGHT_RING": "Natural 6"
+    },
+    "cmw6enruj00bodo8zlhtiu5qi": {
+      "LEFT_THUMB": "Natural 3",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6.5",
+      "RIGHT_THUMB": "Natural 3",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 6"
+    },
+    "cmw6enskq00bpdo8zkqi6fniw": {
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5",
+      "RIGHT_INDEX": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 5",
+      "RIGHT_RING": "Natural 5"
+    },
+    "cmw6g0ht900bxdo8zcvucerx9": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 2",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw6g0iem00bydo8zgqpzsql2": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 5",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw6g0iyy00bzdo8zyb4xm9id": {
+      "LEFT_THUMB": "Sculpted 00",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 2",
+      "RIGHT_RING": "Natural 5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmw6ghpjk00c6do8zvpeakbj3": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw6ghq4s00c7do8zr79bcr4w": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 6",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw6ghqoc00c8do8z0op2ob2h": {
+      "LEFT_THUMB": "Natural 00",
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_RING": "Natural 5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmtvynx4v0001do8z0kyvcvx8": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 5",
+      "RIGHT_RING": "Natural 6",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw7xgjzy00cido8z9dvzyedk": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 6",
+      "LEFT_RING": "Natural 6.5",
+      "RIGHT_THUMB": "Natural 2",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 6.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw7xgkkd00cjdo8z0bn9mdiw": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 6",
+      "LEFT_RING": "Natural 7",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 6.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmtvynxfe0002do8zb6oz7xea": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 6",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 6.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmtvynxqq0003do8ziwje7fh1": {
+      "LEFT_INDEX": "Natural 4.5",
+      "LEFT_MIDDLE": "Sculpted 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Sculpted 5",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmw7xgl4o00ckdo8zd2unvjrx": {
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Sculpted 4.5",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmw87ewb400crdo8ziro4bae5": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 4.5",
+      "RIGHT_RING": "Natural 6",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw87ewvv00csdo8z0q2ujxeq": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6.5",
+      "LEFT_PINKY": "Natural 8",
+      "RIGHT_THUMB": "Natural 0",
+      "RIGHT_INDEX": "Natural 6",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 6",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmw87exe300ctdo8zepc2r38o": {
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_RING": "Natural 5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmwb4g0kk00d1do8zzpn7m6jl": {
+      "LEFT_THUMB": "Natural 4.5",
+      "LEFT_INDEX": "Natural 4.5",
+      "LEFT_MIDDLE": "Natural 3",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 1",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_MIDDLE": "Natural 4.5",
+      "RIGHT_RING": "Natural 4",
+      "RIGHT_PINKY": "Natural 1"
+    },
+    "cmwb5yqiv00d7do8z0vwqh8tv": {
+      "LEFT_THUMB": "Natural 2",
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 4",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmwb5yr3700d8do8zmnoyicr6": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4.5",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 4.5",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 7"
+    },
+    "cmwb4g1cm00d2do8zhavhl52n": {
+      "LEFT_THUMB": "Natural 5.5",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 4",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 0",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_MIDDLE": "Natural 5.5",
+      "RIGHT_RING": "Natural 4",
+      "RIGHT_PINKY": "Natural 0"
+    },
+    "cmwb5yrkn00d9do8z7wq00ewo": {
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_RING": "Sculpted 4.5",
+      "LEFT_PINKY": "Natural 6.5",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmwb4g29800d3do8zbglvqlh2": {
+      "LEFT_THUMB": "Natural 4",
+      "LEFT_INDEX": "Natural 4.5",
+      "LEFT_RING": "Natural 4.5",
+      "LEFT_PINKY": "Natural 0",
+      "RIGHT_MIDDLE": "Natural 3",
+      "RIGHT_PINKY": "Natural 0"
+    },
+    "cmwkrgasw00dkdo8ztyih3iay": {
+      "LEFT_THUMB": "Natural 1",
+      "LEFT_INDEX": "Natural 5",
+      "LEFT_MIDDLE": "Natural 3",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 4",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 5",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmwkrgbfa00dldo8zn8ddmzkj": {
+      "LEFT_THUMB": "Natural 0",
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 3",
+      "LEFT_RING": "Natural 5.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_THUMB": "Natural 1",
+      "RIGHT_INDEX": "Natural 5",
+      "RIGHT_MIDDLE": "Natural 4",
+      "RIGHT_RING": "Natural 5.5",
+      "RIGHT_PINKY": "Natural 6.5"
+    },
+    "cmwkrgbzo00dmdo8z7vssxbap": {
+      "LEFT_INDEX": "Natural 4.5",
+      "LEFT_MIDDLE": "Sculpted 1",
+      "LEFT_RING": "Natural 5",
+      "LEFT_PINKY": "Natural 6.5",
+      "RIGHT_INDEX": "Natural 4.5",
+      "RIGHT_RING": "Natural 4.5",
+      "RIGHT_PINKY": "Natural 6"
+    },
+    "cmxagq63e00dwdo8zdui5ez0x": {
+      "LEFT_THUMB": "Natural 3",
+      "LEFT_INDEX": "Natural 6",
+      "LEFT_MIDDLE": "Natural 6.5",
+      "LEFT_RING": "Natural 7",
+      "LEFT_PINKY": "Natural 9",
+      "RIGHT_THUMB": "Natural 2",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 6",
+      "RIGHT_RING": "Natural 6.5",
+      "RIGHT_PINKY": "Natural 8"
+    },
+    "cmxagq6pr00dxdo8zorvvsw03": {
+      "LEFT_THUMB": "Natural 4",
+      "LEFT_INDEX": "Natural 6.5",
+      "LEFT_MIDDLE": "Natural 6.5",
+      "LEFT_RING": "Natural 8",
+      "LEFT_PINKY": "Natural 9",
+      "RIGHT_THUMB": "Natural 3",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Natural 6",
+      "RIGHT_RING": "Natural 7",
+      "RIGHT_PINKY": "Natural 9"
+    },
+    "cmxagq7am00dydo8zro80gfmn": {
+      "LEFT_INDEX": "Natural 5.5",
+      "LEFT_MIDDLE": "Natural 5.5",
+      "LEFT_RING": "Natural 6.5",
+      "LEFT_PINKY": "Natural 7",
+      "RIGHT_INDEX": "Natural 5.5",
+      "RIGHT_MIDDLE": "Sculpted 4.5",
+      "RIGHT_RING": "Natural 6.5",
+      "RIGHT_PINKY": "Natural 6.5"
     }
   },
   "cohort2": {
-    "generatedAt": "2026-11-06T20:03:55.367Z",
+    "generatedAt": "2026-12-05T13:51:30.361Z",
     "rule": "Almond/Coffin: closest Natural width, no size-up (if equal to locked, one Natural narrower). Stiletto: one size wider (none wider: one narrower). Ties/artist-confirm/no-fit/excluded: none."
   }
 }

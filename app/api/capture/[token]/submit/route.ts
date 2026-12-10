@@ -16,8 +16,13 @@ import { TOTAL_SHOTS } from "@/lib/capture-v2/shot-spec";
  * session that says "submitted" while missing shots would send someone to
  * measure an incomplete capture.
  */
+const FIT_PREFERENCES = new Set(['snug', 'true', 'roomy', 'other']);
+const SIZING = new Set(['kit', 'tape_coin', 'photos', 'virtual_tool', 'in_person', 'none_yet', 'other']);
+const EASE = new Set(['very_easy', 'easy', 'ok', 'difficult', 'very_difficult']);
+const PREVENT = new Set(['too_long', 'too_many_photos', 'clients_cant', 'instructions', 'camera_app', 'nothing', 'other']);
+
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: { token: string } }
 ) {
   try {
@@ -59,7 +64,45 @@ export async function POST(
         status: 'SUBMITTED',
         submittedAt: new Date(),
       },
+      select: { id: true },
     });
+
+    // End-of-capture answer ("How do you like your press-ons to fit?").
+    // Saved separately and never allowed to block the submission: the photos
+    // are what matter, and an older client may send no body at all.
+    try {
+      const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+      const pref = typeof body?.fitPreference === 'string' ? body.fitPreference : null;
+      if (pref && FIT_PREFERENCES.has(pref)) {
+        const note =
+          typeof body?.fitPreferenceNote === 'string' ? body.fitPreferenceNote.trim().slice(0, 500) : '';
+        // Start- and end-of-capture survey answers (Dec 10, 2026). Each is
+        // kept only if it is one of the known codes; anything else is dropped.
+        const codes = (v: unknown, allowed: Set<string>) =>
+          Array.isArray(v) ? Array.from(new Set(v.filter((x): x is string => typeof x === 'string' && allowed.has(x)))) : undefined;
+        const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 300) : null);
+        const likely = typeof body?.likelyBefore === 'number' && Number.isInteger(body.likelyBefore)
+          && body.likelyBefore >= 1 && body.likelyBefore <= 10 ? body.likelyBefore : undefined;
+        const ease = typeof body?.ease === 'string' && EASE.has(body.ease) ? body.ease : undefined;
+        await prisma.captureSession.update({
+          where: { id: validation.sessionId },
+          data: {
+            participantAnswers: {
+              fitPreference: pref,
+              fitPreferenceNote: note || null,
+              ...(codes(body?.sizingMethods, SIZING) ? { sizingMethods: codes(body?.sizingMethods, SIZING), sizingOther: text(body?.sizingOther) } : {}),
+              ...(likely !== undefined ? { likelyBefore: likely } : {}),
+              ...(ease !== undefined ? { ease } : {}),
+              ...(codes(body?.prevent, PREVENT) ? { prevent: codes(body?.prevent, PREVENT), preventOther: text(body?.preventOther) } : {}),
+              answeredAt: new Date().toISOString(),
+            },
+          },
+          select: { id: true },
+        });
+      }
+    } catch (answerError) {
+      console.error('[capture/submit] could not save the fit-preference answer', answerError);
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

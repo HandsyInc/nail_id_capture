@@ -5,8 +5,11 @@ import { buildTryTheseSheet, FIT_INSTRUCTIONS } from "@/lib/try-these";
 import { closeCallAlternates } from "@/lib/close-call-alternates";
 import {
   BundleFeedbackForm,
+  FittingList,
   type BundleShape,
 } from "@/components/try-these/BundleFeedbackForm";
+import { FeedbackSurvey } from "@/components/try-these/FeedbackSurvey";
+import { captureSessionForBundle } from "@/lib/try-these-survey";
 
 /**
  * PUBLIC, token-gated — the consolidated Try These + Feedback page.
@@ -76,21 +79,6 @@ export default async function TryTheseBundlePage({
     );
   }
 
-  if (rows.every((r) => r.status === "SUBMITTED")) {
-    return (
-      <main style={{ padding: "1.5rem", maxWidth: 480, margin: "0 auto" }}>
-        <h1>Thank you</h1>
-        <p>Your feedback has been recorded for all styles.</p>
-        {resultLinkToken && (
-          <p>
-            Your fitting list is still available any time at{" "}
-            <a href={`/r/${resultLinkToken}`}>this link</a>.
-          </p>
-        )}
-      </main>
-    );
-  }
-
   const shapes: BundleShape[] = [...rows]
     .sort(
       (a, b) =>
@@ -118,6 +106,22 @@ export default async function TryTheseBundlePage({
           })),
       };
     });
+
+  // End-of-feedback questions: already answered for this link?
+  const session = await captureSessionForBundle(params.bundleToken);
+  const answers = session?.participantAnswers as Record<string, unknown> | null | undefined;
+  const surveyDone = !!answers && typeof answers === "object" && !!answers.afterFeedback;
+
+  if (rows.every((r) => r.status === "SUBMITTED")) {
+    return (
+      <main style={{ padding: "1.5rem", maxWidth: 480, margin: "0 auto" }}>
+        <h1>Thank you</h1>
+        <p>Your feedback has been recorded for all styles.</p>
+        <FeedbackSurvey bundleToken={params.bundleToken} alreadyAnswered={surveyDone} />
+        <FittingList shapes={shapes} resultLinkToken={resultLinkToken} />
+      </main>
+    );
+  }
 
   return (
     <main style={{ padding: "1.25rem", maxWidth: 560, margin: "0 auto", fontSize: "1rem" }}>
@@ -148,6 +152,7 @@ export default async function TryTheseBundlePage({
         bundleToken={params.bundleToken}
         shapes={shapes}
         resultLinkToken={resultLinkToken}
+        surveyDone={surveyDone}
       />
     </main>
   );

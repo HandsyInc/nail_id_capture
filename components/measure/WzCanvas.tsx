@@ -212,6 +212,9 @@ function clickToNaturalCropped(
 // ---------------------------------------------------------------------------
 
 const DOT_R          = 7;
+// Magnifier shown under the pointer while placing points
+const LOUPE_R        = 80;   // CSS px radius
+const LOUPE_ZOOM     = 4;    // times the current view
 const AXIS_COLOR     = 'rgba(250,204,21,0.7)';
 const STATION_COLOR  = '#38bdf8';
 const SIDEWALL_COLOR = '#4ade80';
@@ -223,6 +226,15 @@ const DOT_B_COLOR    = '#f97316';
 // Drawing primitives (all coordinates in CSS pixels)
 // ---------------------------------------------------------------------------
 
+// Line-width multiplier. 1 on the main view; set to 1/LOUPE_ZOOM while the
+// magnifier redraws the scene, so lines and markers stay thin when enlarged.
+let gScale = 1;
+
+/**
+ * A placed point, drawn as an OPEN ring with a thin cross whose arms stop
+ * short of the centre. Nothing is painted on the clicked pixel itself, so the
+ * nail edge underneath stays visible. The recorded point is the centre.
+ */
 function dot(
   ctx:    CanvasRenderingContext2D,
   dp:     Point,
@@ -230,20 +242,30 @@ function dot(
   radius: number,
   label:  string,
 ) {
-  ctx.beginPath();
-  ctx.arc(dp.x, dp.y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  const r   = radius * gScale;
+  const gap = r * 0.45;          // empty centre
+  const arm = r * 1.9;           // cross arms reach past the ring
+  // dark under-stroke for contrast, then the colour on top
+  for (const [stroke, w] of [['rgba(0,0,0,0.6)', 2.5], [color, 1.2]] as const) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth   = w * gScale;
+    ctx.beginPath();
+    ctx.arc(dp.x, dp.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(dp.x - arm, dp.y); ctx.lineTo(dp.x - gap, dp.y);
+    ctx.moveTo(dp.x + gap, dp.y); ctx.lineTo(dp.x + arm, dp.y);
+    ctx.moveTo(dp.x, dp.y - arm); ctx.lineTo(dp.x, dp.y - gap);
+    ctx.moveTo(dp.x, dp.y + gap); ctx.lineTo(dp.x, dp.y + arm);
+    ctx.stroke();
+  }
 
-  ctx.font        = `bold ${radius + 5}px monospace`;
-  ctx.lineWidth   = 3;
+  ctx.font        = `bold ${(radius + 5) * gScale}px monospace`;
+  ctx.lineWidth   = 3 * gScale;
   ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-  ctx.strokeText(label, dp.x + radius + 3, dp.y - 3);
+  ctx.strokeText(label, dp.x + arm + 3 * gScale, dp.y - 3 * gScale);
   ctx.fillStyle = '#fff';
-  ctx.fillText(label, dp.x + radius + 3, dp.y - 3);
+  ctx.fillText(label, dp.x + arm + 3 * gScale, dp.y - 3 * gScale);
 }
 
 function line(
@@ -258,8 +280,8 @@ function line(
   ctx.moveTo(dp1.x, dp1.y);
   ctx.lineTo(dp2.x, dp2.y);
   ctx.strokeStyle = color;
-  ctx.lineWidth   = width;
-  ctx.setLineDash(dash);
+  ctx.lineWidth   = width * gScale;
+  ctx.setLineDash(dash.map((d) => d * gScale));
   ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -309,12 +331,12 @@ function drawStationPhase(
   const center = stationPoint(A, B, t);
   const dc     = toD(center);
   const pct    = Math.round(t * 100);
-  ctx.font        = 'bold 14px monospace';
+  ctx.font        = `bold ${14 * gScale}px monospace`;
   ctx.fillStyle   = STATION_COLOR;
   ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-  ctx.lineWidth   = 3;
-  ctx.strokeText(`z${pct}%`, dc.x + 6, dc.y - 8);
-  ctx.fillText(`z${pct}%`, dc.x + 6, dc.y - 8);
+  ctx.lineWidth   = 3 * gScale;
+  ctx.strokeText(`z${pct}%`, dc.x + 6 * gScale, dc.y - 8 * gScale);
+  ctx.fillText(`z${pct}%`, dc.x + 6 * gScale, dc.y - 8 * gScale);
 
   // Placed sidewall dots
   const sw = state.sidewalls[station];
@@ -392,6 +414,8 @@ export function WzCanvas({
   const imgRef        = useRef<HTMLImageElement | null>(null);
   const [flashStation, setFlashStation] = useState<Station | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Pointer position in canvas CSS px, for the magnifier (null = pointer not over the canvas)
+  const mouseRef      = useRef<Point | null>(null);
 
   useEffect(() => {
     return () => { if (flashTimerRef.current) clearTimeout(flashTimerRef.current); };
@@ -447,6 +471,7 @@ export function WzCanvas({
         : 'review';
 
     // ── Draw image + overlay ────────────────────────────────────────────────
+    const drawScene = () => {
     if (phase === 'station' && displayStation && state.pointA && state.pointB) {
       const crop = computeCropRegion(
         state.pointA,
@@ -470,7 +495,60 @@ export function WzCanvas({
         drawReviewPhase(ctx, state, naturalSize.w, naturalSize.h, lb);
       }
     }
+    };
+    drawScene();
+
+    // ── Magnifier ───────────────────────────────────────────────────────────
+    // While placing points, redraw the same scene enlarged in a circle near the
+    // pointer, with a fine cross at its centre marking exactly where a click lands.
+    const m = mouseRef.current;
+    if (m && state.step < TOTAL_STEPS && !flashStation) {
+      const off = LOUPE_R + 24;
+      let lx = m.x - off, ly = m.y - off;                    // up-left of the pointer
+      if (lx - LOUPE_R < 0) lx = m.x + off;                  // flip right near the left edge
+      if (ly - LOUPE_R < 0) ly = m.y + off;                  // flip down near the top
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, LOUPE_R, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(lx - LOUPE_R, ly - LOUPE_R, LOUPE_R * 2, LOUPE_R * 2);
+      ctx.translate(lx, ly);
+      ctx.scale(LOUPE_ZOOM, LOUPE_ZOOM);
+      ctx.translate(-m.x, -m.y);
+      gScale = 1 / LOUPE_ZOOM;
+      try { drawScene(); } finally { gScale = 1; }
+      ctx.restore();
+      // frame
+      ctx.beginPath();
+      ctx.arc(lx, ly, LOUPE_R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // fine centre cross with an empty middle (the exact click point)
+      const g = 5, a = 22;
+      for (const [stroke, w] of [['rgba(0,0,0,0.7)', 2.5], ['#ff3b3b', 1]] as const) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(lx - a, ly); ctx.lineTo(lx - g, ly);
+        ctx.moveTo(lx + g, ly); ctx.lineTo(lx + a, ly);
+        ctx.moveTo(lx, ly - a); ctx.lineTo(lx, ly - g);
+        ctx.moveTo(lx, ly + g); ctx.lineTo(lx, ly + a);
+        ctx.stroke();
+      }
+    }
   }
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    redraw();
+  };
+  const handleMouseLeave = () => {
+    mouseRef.current = null;
+    redraw();
+  };
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -555,6 +633,8 @@ export function WzCanvas({
     <canvas
       ref={canvasRef}
       onClick={handleClick}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       className="w-full h-full block"
       style={{ cursor: isComplete || flashStation ? 'default' : 'crosshair' }}
     />

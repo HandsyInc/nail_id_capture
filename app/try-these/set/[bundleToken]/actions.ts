@@ -47,7 +47,7 @@ import {
 
 export type BundleSubmitState =
   | { status: "idle" }
-  | { status: "success"; savedShapes: string[]; skippedShapes: string[] }
+  | { status: "success"; savedShapes: string[]; skippedShapes: string[]; openShapes: string[] }
   | { status: "error"; message: string };
 
 const VALID_REASONS = new Set<string>(FIT_FAILURE_REASONS.map((r) => r.value));
@@ -117,6 +117,10 @@ export async function submitBundledValidationFeedback(
 
     const savedShapes: string[] = [];
     const skippedShapes: string[] = [];
+    // Styles with no answers at all (and not marked "didn't try") stay open,
+    // so the wearer can come back to the same link and fill them in later.
+    // Previously a blank style was marked SUBMITTED and closed for good.
+    const openShapes: string[] = [];
 
     for (const row of rows) {
       if (row.status === "SUBMITTED") {
@@ -205,6 +209,12 @@ export async function submitBundledValidationFeedback(
         }
       }
 
+      const answered = Object.keys(items).some((k) => k !== STYLE_META_KEY);
+      if (!styleNotTried && !answered) {
+        openShapes.push(row.lockedPrediction.shape);
+        continue;
+      }
+
       await prisma.validationFeedback.update({
         where: { id: row.id },
         data: {
@@ -221,7 +231,15 @@ export async function submitBundledValidationFeedback(
     // artist never sees confirmation — half of the original stuck-button bug.
     revalidatePath(`/try-these/set/${bundleToken}`);
 
-    return { status: "success", savedShapes, skippedShapes };
+    if (savedShapes.length === 0) {
+      return {
+        status: "error",
+        message:
+          "Nothing to send yet: rate at least one finger, or tick \"I didn't try this style\" for a style you won't be trying.",
+      };
+    }
+
+    return { status: "success", savedShapes, skippedShapes, openShapes };
   } catch (error) {
     // Every failure returns, carries a short reference, and logs that same
     // reference server-side so a Vercel log search can find the exact stack

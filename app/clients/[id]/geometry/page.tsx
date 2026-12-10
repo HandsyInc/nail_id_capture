@@ -24,6 +24,7 @@ import {
   type MeasurementStage,
 } from "@/lib/measure/readiness";
 import { STATION_KEYS } from "@/lib/measure/wz-derive";
+import { slotCheck, type SlotWarning } from "@/lib/measure/slot-check";
 import {
   getWzReview,
   applyDerivedWzAction,
@@ -230,6 +231,8 @@ export default async function GeometrySnapshotPage({
             <GeometryTable values={values} editable={false} clientId={client.id} />
           )}
 
+          <SlotCheckPanel warnings={slotCheck(values)} isDraft={isDraft} />
+
           {isDraft && (
             <form action={approveSnapshot.bind(null, client.id)} style={{ marginTop: "1rem" }}>
               <button
@@ -248,7 +251,7 @@ export default async function GeometrySnapshotPage({
           )}
 
           {!isDraft && (
-            <form action={startNewDraftVersion.bind(null, client.id)} style={{ marginTop: "1rem" }}>
+            <form action={startNewDraftVersion.bind(null, client.id, searchParams.sessionId)} style={{ marginTop: "1rem" }}>
               <button type="submit" style={buttonStyle("#b45309")}>
                 Start New Draft Version (does not change this approved snapshot)
               </button>
@@ -835,4 +838,43 @@ function buttonStyle(bg: string): React.CSSProperties {
     fontWeight: 600,
     fontSize: "0.875rem",
   };
+}
+
+/** Finger-slot check (lib/measure/slot-check.ts): a warning only. Never blocks
+ * approval and never changes a value. */
+function SlotCheckPanel({ warnings, isDraft }: { warnings: SlotWarning[]; isDraft: boolean }) {
+  if (warnings.length === 0) {
+    return (
+      <p style={{ marginTop: "1rem", fontSize: "0.85rem", color: "#166534" }}>
+        Finger-slot check: OK (thumbs widest, pinkies narrowest, left and right within 15%).
+      </p>
+    );
+  }
+  return (
+    <div
+      role="alert"
+      style={{
+        marginTop: "1rem",
+        padding: "0.75rem 1rem",
+        borderRadius: 6,
+        border: "1px solid #f59e0b",
+        background: "#fffbeb",
+        color: "#78350f",
+        fontSize: "0.9rem",
+      }}
+    >
+      <strong>Finger-slot check: {warnings.length} warning{warnings.length > 1 ? "s" : ""}.</strong>{" "}
+      {isDraft
+        ? "Check these photos before approving. If fingers are in the wrong slots, fix the order or send a retake link."
+        : "This snapshot is already approved; check whether these fingers were in the right slots."}
+      <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.2rem" }}>
+        {warnings.map((w, i) => (
+          <li key={i}>{w.message}</li>
+        ))}
+      </ul>
+      <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem" }}>
+        A warning, not a block: you can still approve. Nothing is changed.
+      </p>
+    </div>
+  );
 }

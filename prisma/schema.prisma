@@ -347,6 +347,8 @@ model CaptureSession {
   recaptureNote          String?
   recaptureTargets       Json?
   parentCaptureSessionId String?
+  /// End-of-capture answers, e.g. { fitPreference: 'snug' | 'true' | 'roomy' | 'other', fitPreferenceNote }
+  participantAnswers     Json?
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { FeedbackSurvey } from '@/components/try-these/FeedbackSurvey';
 
 import {
   APPLICATION_METHODS,
@@ -95,14 +96,58 @@ export type BundleShape = {
   fingers: BundleFinger[];
 };
 
+const styleName = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+
+/**
+ * The wearer's sizes, read-only. Shown after feedback is sent and whenever
+ * the link is reopened, so the fitting list never disappears (it used to
+ * vanish once every style was submitted).
+ */
+export function FittingList({
+  shapes,
+  resultLinkToken,
+}: {
+  shapes: BundleShape[];
+  resultLinkToken: string | null;
+}) {
+  return (
+    <section style={{ marginTop: '1.25rem' }}>
+      <h2 style={{ fontSize: '1.15rem' }}>Your fitting list</h2>
+      {shapes.map((shape) => (
+        <div key={shape.rowToken} style={{ margin: '0.9rem 0' }}>
+          <p style={{ fontWeight: 600, margin: '0 0 0.3rem' }}>{shape.shape}</p>
+          <table style={{ width: '100%', fontSize: '0.9rem', borderCollapse: 'collapse' }}>
+            <tbody>
+              {shape.fingers.map((f) => (
+                <tr key={f.handFinger} style={{ borderTop: '1px solid #374151' }}>
+                  <td style={{ padding: '0.3rem 0.5rem 0.3rem 0', color: '#9ca3af' }}>{f.label}</td>
+                  <td style={{ padding: '0.3rem 0' }}>{f.options.join('  ·  ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      {resultLinkToken && (
+        <p style={{ fontSize: '0.9rem' }}>
+          Also available any time at <a href={`/r/${resultLinkToken}`}>this link</a>.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function BundleFeedbackForm({
   bundleToken,
   shapes,
   resultLinkToken,
+  surveyDone = false,
 }: {
   bundleToken: string;
   shapes: BundleShape[];
   resultLinkToken: string | null;
+  /** End-of-feedback questions already answered for this link. */
+  surveyDone?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [state, setState] = useState<BundleSubmitState>({ status: 'idle' });
@@ -155,12 +200,17 @@ export function BundleFeedbackForm({
             ` (${state.skippedShapes.length} had already been sent earlier and were left unchanged)`}
           .
         </p>
-        {resultLinkToken && (
-          <p>
-            Your fitting list is still available any time at{' '}
-            <a href={`/r/${resultLinkToken}`}>this link</a>.
+        {state.openShapes.length > 0 && (
+          <p style={{ color: '#fbbf24' }}>
+            Still open: {state.openShapes.map(styleName).join(', ')}. Come back to this same link to add
+            {state.openShapes.length === 1 ? ' it' : ' them'} once you&apos;ve tried
+            {state.openShapes.length === 1 ? ' it' : ' them'}.
           </p>
         )}
+        {state.openShapes.length === 0 && (
+          <FeedbackSurvey bundleToken={bundleToken} alreadyAnswered={surveyDone} />
+        )}
+        <FittingList shapes={shapes} resultLinkToken={resultLinkToken} />
       </div>
     );
   }

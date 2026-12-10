@@ -100,8 +100,28 @@ export async function createAndPrefillDraft(clientId: string, sessionId?: string
   }
 
   const source = await resolveSourceGeometryPackage(client.id, sessionId);
-  const fingerValues = emptySnapshot();
+  const fingerValues = prefillFrom(source);
 
+  await prisma.canonicalGeometrySnapshot.create({
+    data: {
+      clientId: client.id,
+      geometryPackageId: source?.geometryPackage?.id ?? null,
+      // Provenance only — records which capture the founder was reviewing.
+      // Nothing is ever derived from the session automatically.
+      captureSessionId: source?.session?.id ?? null,
+      version: 1,
+      isCurrent: true,
+      status: "DRAFT",
+      fingerValues: fingerValues as unknown as object,
+    },
+  });
+
+  revalidatePath(`/clients/${client.id}/geometry`);
+}
+
+/** Blank values with Wmax_mm and h_c prefilled from a capture's accepted chord/transverse work. */
+function prefillFrom(source: Awaited<ReturnType<typeof resolveSourceGeometryPackage>>) {
+  const fingerValues = emptySnapshot();
   const chordMeasurements =
     (source?.geometryPackage?.widthData as { chordMeasurements?: Record<string, { width_mm?: number }> } | null)
       ?.chordMeasurements ?? {};
@@ -119,22 +139,7 @@ export async function createAndPrefillDraft(clientId: string, sessionId?: string
       fingerValues[hf].h_c = { value: ic.arcScore, provenance: "PREFILLED_TRANSVERSE" };
     }
   }
-
-  await prisma.canonicalGeometrySnapshot.create({
-    data: {
-      clientId: client.id,
-      geometryPackageId: source?.geometryPackage?.id ?? null,
-      // Provenance only — records which capture the founder was reviewing.
-      // Nothing is ever derived from the session automatically.
-      captureSessionId: source?.session?.id ?? null,
-      version: 1,
-      isCurrent: true,
-      status: "DRAFT",
-      fingerValues: fingerValues as unknown as object,
-    },
-  });
-
-  revalidatePath(`/clients/${client.id}/geometry`);
+  return fingerValues;
 }
 
 /**
@@ -566,13 +571,41 @@ export async function approveSnapshot(clientId: string) {
  * pointer. Any LockedPrediction already created still references the old
  * snapshot id directly, so it is unaffected either way.
  */
-export async function startNewDraftVersion(clientId: string) {
+export async function startNewDraftVersion(clientId: string, sessionId?: string) {
   const { client } = await requireOwnedClient(clientId);
 
   const current = await getCurrentSnapshot(client.id);
   if (!current) throw new Error("No snapshot exists yet.");
   if (current.status !== "APPROVED") {
     throw new Error("Current snapshot is still a draft — edit it directly instead.");
+  }
+
+  // A NEW capture must be measured from its own photos. Previously every new
+  // version copied the approved values, so a client who captured again was
+  // sized from her old capture (Chloe, Cohort 2). If the capture being
+  // reviewed (named, or the most recent submitted one) is not the one the
+  // approved snapshot came from, start from that capture's own prefill.
+  const source = await resolveSourceGeometryPackage(client.id, sessionId);
+  if (source?.session && source.session.id !== current.captureSessionId) {
+    await prisma.$transaction([
+      prisma.canonicalGeometrySnapshot.update({
+        where: { id: current.id },
+        data: { isCurrent: false },
+      }),
+      prisma.canonicalGeometrySnapshot.create({
+        data: {
+          clientId: client.id,
+          geometryPackageId: source.geometryPackage?.id ?? null,
+          captureSessionId: source.session.id,
+          version: current.version + 1,
+          isCurrent: true,
+          status: "DRAFT",
+          fingerValues: prefillFrom(source) as unknown as object,
+        },
+      }),
+    ]);
+    revalidatePath(`/clients/${client.id}/geometry`);
+    return;
   }
 
   await prisma.$transaction([

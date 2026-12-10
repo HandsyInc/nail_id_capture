@@ -116,9 +116,8 @@ function transverseShots(): ShotSpec[] {
       icArchitecturePending: true,
       label: `Front Profile · ${cap(hand)} ${cap(finger)}`,
       instruction:
-        'Rotate your phone 180° so the camera is level with the table. ' +
-        'Rest the phone flat on its short edge, about halfway on the paper. ' +
-        'No reference card is needed for these photos.',
+        'Phone rotated 180°, camera side down, resting on its short edge about halfway down the paper. ' +
+        "Don't tilt your nail: it should look like the arch of a rainbow.",
     }))
   );
 }
@@ -135,8 +134,8 @@ function longitudinalShots(): ShotSpec[] {
       icArchitecturePending: true,
       label: `Side-Profile · ${cap(hand)} ${cap(finger)}`,
       instruction:
-        'Front camera. Keep the nail edge and fingertip in frame, close enough to see the arch clearly. ' +
-        'No reference card is needed for these photos.',
+        'Same setup as front profile, phone swung around to the side of your finger. ' +
+        'Close enough to see the arch (apex) clearly, and sharp.',
     }))
   );
 }
