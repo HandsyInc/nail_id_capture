@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COHORTS, CURRENT_COHORT } from "@/lib/cohort";
 import { notFound } from "next/navigation";
 
 import { getOrCreateArtist } from "@/lib/artist";
@@ -10,9 +11,12 @@ import { PublicLinkBlock } from "@/components/PublicLinkBlock";
 
 import { RecommendationForm } from "./RecommendationForm";
 import {
+  renameClient,
   createRecommendation,
   startCaptureSession,
   startRecaptureSession,
+  deleteUnusedCaptureLink,
+  deleteEmptyClient,
 } from "./actions";
 
 /**
@@ -94,7 +98,18 @@ const products = await prisma.product.findMany({
 
       <h1>{client.name}</h1>
 
+      <form action={renameClient.bind(null, client.id)} style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0.5rem 0 1rem" }}>
+        <input name="name" defaultValue={client.name} aria-label="Client name" placeholder="Name" className="handsy-field" style={{ padding: "0.35rem 0.6rem", borderRadius: 6, minWidth: 200 }} />
+        <input name="email" type="email" defaultValue={client.email ?? ""} aria-label="Client email" placeholder="Email" className="handsy-field" style={{ padding: "0.35rem 0.6rem", borderRadius: 6, minWidth: 240 }} />
+        <button type="submit" style={{ padding: "0.35rem 0.9rem", borderRadius: 6, background: "#8b5cf6", color: "white" }}>Save</button>
+      </form>
+
       <p>Email: {client.email}</p>
+      {client.captureSessions.length === 0 && (
+        <form action={deleteEmptyClient.bind(null, client.id)} style={{ margin: "0.5rem 0" }}>
+          <button type="submit" style={{ fontSize: 13, color: "#fca5a5" }}>Delete this client (no captures or links)</button>
+        </form>
+      )}
       <p>Status: {client.status}</p>
 
       <div
@@ -118,6 +133,14 @@ const products = await prisma.product.findMany({
       </div>
 
       <form action={startCaptureSession.bind(null, client.id)}>
+        <label>
+          Round:{" "}
+          <select name="cohort" defaultValue={CURRENT_COHORT} style={{ color: "#111827", marginRight: 8 }}>
+            {COHORTS.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </label>
         <button type="submit">Start Capture Session</button>
       </form>
 
@@ -131,8 +154,13 @@ const products = await prisma.product.findMany({
       {client.captureSessions.map((session: any) => (
   <li key={session.id} style={{ marginBottom: "1rem" }}>
     <p>
-      {session.status} — {session.createdAt.toLocaleDateString()}
+      <strong>{session.cohort || "No round"}</strong> · {session.status} — {session.createdAt.toLocaleDateString()}
     </p>
+    {session.status === "PENDING" && session.images.length === 0 && (
+      <form action={deleteUnusedCaptureLink.bind(null, client.id, session.id)}>
+        <button type="submit" style={{ fontSize: 13 }}>Remove this unused link</button>
+      </form>
+    )}
 
     {session.captureLinkToken ? (
       <div>

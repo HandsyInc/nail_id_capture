@@ -338,6 +338,8 @@ model CaptureSession {
   artistId               String
   handsyFitId            String?
   type                   CaptureSessionType   @default(INITIAL)
+  /// Validation round label, e.g. "Cohort 3" (see lib/cohort.ts)
+  cohort                 String?
   status                 CaptureSessionStatus @default(PENDING)
   captureLinkToken       String               @unique
   captureLinkExpiresAt   DateTime
