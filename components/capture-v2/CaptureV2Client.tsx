@@ -161,11 +161,16 @@ async function uploadShot(token: string, index: number, shot: PendingShot): Prom
   }
 }
 
+/** Shared empty default, so the skip list keeps the same identity between renders. */
+const NO_SAVED: number[] = [];
+
 export default function CaptureV2Client({
   token,
   shotIndexes = null,
   debug = false,
   nativeProfile = null,
+  lite = false,
+  alreadySaved = NO_SAVED,
 }: {
   token: string;
   /**
@@ -180,15 +185,31 @@ export default function CaptureV2Client({
    * preview. Top-down shots are unchanged.
    */
   nativeProfile?: 'front' | 'rear' | null;
+  /**
+   * Lite capture links (`lite=1`, Dec 14, 2026), for phones with little
+   * memory: the camera frees each photo's memory straight away, and a
+   * reopened link picks up where it left off. Off for every other link.
+   */
+  lite?: boolean;
+  /** Lite links: CAPTURE_SEQUENCE positions already saved for this session. */
+  alreadySaved?: number[];
 }) {
   // The shots this link asks for. Positions in CAPTURE_SEQUENCE are kept
   // as-is, so each photo is stored exactly as it would be in a full capture.
-  const plan = useMemo(
+  const fullPlan = useMemo(
     () => (shotIndexes && shotIndexes.length ? shotIndexes : CAPTURE_SEQUENCE.map((_, i) => i)),
     [shotIndexes]
   );
+  // Lite links pick up where they left off: shots already saved are skipped.
+  // Every other link takes the full plan, exactly as before.
+  const savedSet = useMemo(() => new Set(lite ? alreadySaved : []), [lite, alreadySaved]);
+  const resumedCount = fullPlan.filter((i) => savedSet.has(i)).length;
+  const plan = useMemo(
+    () => (savedSet.size ? fullPlan.filter((i) => !savedSet.has(i)) : fullPlan),
+    [fullPlan, savedSet]
+  );
   const [pos, setPos] = useState(0);
-  const currentShotIndex = plan[pos];
+  const currentShotIndex = plan[pos] ?? fullPlan[0];
   const [step, setStep] = useState<'welcome' | 'intake' | 'capture' | 'review' | 'hand-switch' | 'section-intro' | 'complete'>('welcome');
 
   // Start-of-capture questions (full captures only; agreed Dec 10, 2026).
@@ -206,17 +227,37 @@ export default function CaptureV2Client({
   // A photo just taken, waiting for the participant to keep it or retake it.
   const [review, setReview] = useState<{ file: File; preview: string; hMatrix: Matrix3x3 | null; spec: ShotSpec } | null>(null);
 
+  // Lite links: the review preview is an object URL; let it go once the
+  // photo is kept or retaken.
+  useEffect(() => {
+    const preview = review?.preview;
+    return () => {
+      if (lite && preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview);
+    };
+  }, [review, lite]);
+
+  // Lite links: if every shot was already saved, go straight to finishing.
+  useEffect(() => {
+    if (plan.length === 0 && (step === 'section-intro' || step === 'capture' || step === 'hand-switch')) {
+      setStep('complete');
+    }
+  }, [plan.length, step]);
+
   // Turn the camera off once the session is finished.
   useEffect(() => {
     if (step === 'complete') releaseCamera();
   }, [step]);
 
   // Render state.
-  const [outcomes, setOutcomes] = useState<Record<number, ShotOutcome>>({});
+  const [outcomes, setOutcomes] = useState<Record<number, ShotOutcome>>(() =>
+    Object.fromEntries(fullPlan.filter((i) => savedSet.has(i)).map((i) => [i, 'done' as ShotOutcome]))
+  );
 
   // Logic state. Refs rather than state because the finish handler needs to
   // read the settled result of every upload synchronously, after awaiting.
-  const outcomeRef = useRef<Map<number, ShotOutcome>>(new Map());
+  const outcomeRef = useRef<Map<number, ShotOutcome>>(
+    new Map(fullPlan.filter((i) => savedSet.has(i)).map((i) => [i, 'done' as ShotOutcome]))
+  );
   const uploadsRef = useRef<Map<number, Promise<void>>>(new Map());
   const payloadsRef = useRef<Map<number, PendingShot>>(new Map());
   const errorsRef = useRef<Map<number, string>>(new Map());
@@ -320,6 +361,11 @@ export default function CaptureV2Client({
             <p>Neither this photo session nor the sizes you get back are the finished product.</p>
             <p>Every round of testing makes HANDSY better, and your capture is part of that.</p>
             <p>Thank you for helping us build it!</p>
+            {resumedCount > 0 && (
+              <p className="text-gray-200">
+                Welcome back! {resumedCount} of {fullPlan.length} photos are already saved, so you&apos;ll pick up where you left off.
+              </p>
+            )}
           </div>
           <button
             onClick={() => setStep(isFullCapture ? 'intake' : 'section-intro')}
@@ -484,6 +530,7 @@ export default function CaptureV2Client({
               onPhotoTaken={handlePhotoTaken}
               shotSpec={currentShot}
               debug={debug}
+              lite={lite}
             />
           )}
         </div>
@@ -573,7 +620,7 @@ export default function CaptureV2Client({
       {step === 'complete' && (
         <CompletionPanel
           token={token}
-          plan={plan}
+          plan={fullPlan}
           outcomes={outcomes}
           outcomeRef={outcomeRef}
           uploadsRef={uploadsRef}

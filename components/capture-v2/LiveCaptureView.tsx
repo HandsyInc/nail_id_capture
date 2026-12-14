@@ -166,6 +166,14 @@ type Props = {
    */
   shotSpec: ShotSpec;
   /**
+   * Lite capture links (`lite=1`, Dec 14, 2026), for phones with little
+   * memory. Same camera, same resolution, same bytes: the only difference is
+   * that the full-size canvases are emptied as soon as each photo is made,
+   * and the review preview is a lightweight object URL instead of a large
+   * base64 string. Off for every other link.
+   */
+  lite?: boolean;
+  /**
    * Opt-in flag (threaded from the `?debug=1` URL query param) that reveals
    * the dev-only detector readouts (DebugPanel, CardOverlay's DetectionReadout).
    * Defaults to false so participants never see raw detector metrics.
@@ -242,7 +250,7 @@ export function releaseCamera() {
   }
 }
 
-export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false }: Props) {
+export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false, lite = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   // requestedConstraints stays in a ref (not state) because we only need it
@@ -617,6 +625,13 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
         );
       });
 
+      // Lite links: the JPEG is made, so the full-size canvas is no longer
+      // needed. Emptying it frees its pixel memory now rather than later.
+      if (lite) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+
       // EXIF focal extraction — best-effort, must not block capture.
       // canvas.toBlob strips all metadata, so this will return exifPresent:false
       // on the canvas path; that result is informative rather than an error.
@@ -668,8 +683,12 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false 
       // effectively a re-encode at 0.98 quality — but keeping the path
       // identical to v1 means the bytes leaving here are produced by the
       // same code we already validated.
-      const normalized = await normalizeImageForUpload(file);
-      const preview = await fileToDataUrl(normalized.file);
+      const normalized = await normalizeImageForUpload(file, { releaseCanvas: lite });
+      // Lite links: an object URL points at the file already in memory
+      // instead of copying it into a big base64 string. The parent revokes it.
+      const preview = lite
+        ? URL.createObjectURL(normalized.file)
+        : await fileToDataUrl(normalized.file);
 
       const diagnostics: CaptureDiagnostics = {
         userAgent:

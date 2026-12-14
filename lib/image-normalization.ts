@@ -78,7 +78,16 @@ const NORMALIZED_JPEG_QUALITY = 0.98;
  * "please retake on a newer device or browser" message in that case
  * rather than fall back to the un-normalized file.
  */
-export async function normalizeImageForUpload(file: File): Promise<NormalizationResult> {
+export async function normalizeImageForUpload(
+  file: File,
+  /**
+   * Lite capture links only (`lite=1`, Dec 14, 2026): shrink the canvas to
+   * 0x0 once the JPEG is made, so its full-size pixel memory is handed back
+   * at once instead of whenever the browser gets round to it. The bytes
+   * produced are identical either way.
+   */
+  opts: { releaseCanvas?: boolean } = {}
+): Promise<NormalizationResult> {
   if (!file.type.startsWith('image/')) {
     throw new Error(`Unsupported file type for normalization: ${file.type || 'unknown'}.`);
   }
@@ -136,12 +145,19 @@ export async function normalizeImageForUpload(file: File): Promise<Normalization
     const orientation: NormalizedOrientation =
       canvas.height >= canvas.width ? 'portrait' : 'landscape';
 
-    return {
+    const result = {
       file: normalizedFile,
       width: canvas.width,
       height: canvas.height,
       orientation,
     };
+
+    if (opts.releaseCanvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    return result;
   } finally {
     bitmap.close();
   }

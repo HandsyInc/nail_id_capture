@@ -1,5 +1,6 @@
 import CaptureV2Client from '@/components/capture-v2/CaptureV2Client';
 import { validateCaptureToken } from '@/lib/capture-token';
+import { prisma } from '@/lib/prisma';
 
 /**
  * PUBLIC, token-gated participant capture entry point.
@@ -19,12 +20,30 @@ export const dynamic = 'force-dynamic';
 export default async function CaptureV2Page({
   searchParams,
 }: {
-  searchParams: { token?: string; debug?: string; native?: string };
+  searchParams: { token?: string; debug?: string; native?: string; lite?: string };
 }) {
   const result = await validateCaptureToken(searchParams?.token);
 
   if (!result.ok) {
     return <CaptureLinkProblem title={result.title} message={result.message} />;
+  }
+
+  // Lite links (`lite=1`, Dec 14, 2026), for phones with little memory: look
+  // up the photos already saved so a reopened link picks up where it left
+  // off. Other links skip this lookup entirely.
+  const lite = searchParams?.lite === '1';
+  let alreadySaved: number[] = [];
+  if (lite) {
+    try {
+      const saved = await prisma.captureImage.findMany({
+        where: { sessionId: result.sessionId },
+        select: { sequenceNumber: true },
+      });
+      alreadySaved = saved.map((s) => s.sequenceNumber);
+    } catch (error) {
+      // Not fatal: she just starts from the first photo.
+      console.error('[capture-v2] lite resume lookup failed', error);
+    }
   }
 
   return (
@@ -36,6 +55,8 @@ export default async function CaptureV2Page({
       // default from Dec 10, 2026. `native=rear` opens the back camera;
       // `native=0` goes back to the in-page camera.
       nativeProfile={searchParams?.native === 'rear' ? 'rear' : searchParams?.native === '0' ? null : 'front'}
+      lite={lite}
+      alreadySaved={alreadySaved}
     />
   );
 }
