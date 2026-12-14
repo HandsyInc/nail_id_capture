@@ -218,6 +218,36 @@ export default function CaptureV2Client({
   const [sizingOther, setSizingOther] = useState('');
   const [likelyBefore, setLikelyBefore] = useState<number | null>(null);
 
+  // Lite links: the starting answers are kept on the phone, so a reopened
+  // link doesn't ask them twice. Other links never touch this.
+  const intakeKey = `handsy-lite-intake-${token}`;
+  const [haveSavedIntake, setHaveSavedIntake] = useState(false);
+  useEffect(() => {
+    if (!lite) return;
+    try {
+      const raw = window.localStorage.getItem(intakeKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.sizingMethods)) setSizingMethods(saved.sizingMethods);
+      if (typeof saved.sizingOther === 'string') setSizingOther(saved.sizingOther);
+      if (typeof saved.likelyBefore === 'number') setLikelyBefore(saved.likelyBefore);
+      setHaveSavedIntake(true);
+    } catch {
+      // Storage unavailable: she just answers the questions again.
+    }
+  }, [lite, intakeKey]);
+
+  function finishIntake() {
+    if (lite) {
+      try {
+        window.localStorage.setItem(intakeKey, JSON.stringify({ sizingMethods, sizingOther, likelyBefore }));
+      } catch {
+        // Not fatal.
+      }
+    }
+    setStep('section-intro');
+  }
+
   // Phone's-own-camera shots: true while the photo is being checked.
   const [nativeReviewing, setNativeReviewing] = useState(false);
 
@@ -368,7 +398,7 @@ export default function CaptureV2Client({
             )}
           </div>
           <button
-            onClick={() => setStep(isFullCapture ? 'intake' : 'section-intro')}
+            onClick={() => setStep(isFullCapture && !(resumedCount > 0 && haveSavedIntake) ? 'intake' : 'section-intro')}
             className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 px-6 py-3 text-white font-semibold"
           >
             Let&apos;s start
@@ -472,7 +502,7 @@ export default function CaptureV2Client({
           </div>
 
           <button
-            onClick={() => setStep('section-intro')}
+            onClick={finishIntake}
             disabled={likelyBefore === null}
             className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 text-white font-semibold disabled:opacity-40"
           >
