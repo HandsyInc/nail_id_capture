@@ -58,8 +58,14 @@ import type { Detection } from './card-detector';
  *
  * Upper bound: 70% ↔ D ≈ 128 mm — legitimately too close. TUNE-ME.
  */
-export const TARGET_FRAME_PCT_MIN = 35; // TUNE-ME — calibrated from pilot geometry
-export const TARGET_FRAME_PCT_MAX = 70; // TUNE-ME
+// Dec 15, 2026 (Cohort 3b): tightened around the instructed "paper fills the
+// screen edge to edge" shot. Letter paper (216 mm) filling the frame's short
+// side puts the card's 85.6 mm long edge at ~40% of the short side. The old
+// 35-70% band let one tester shoot one hand from far and the other from close
+// (card ~43% vs ~54%), which read as a left/right width difference.
+// Confirm against Stacey's own perfect shot (?debug=1 shows framePct live).
+export const TARGET_FRAME_PCT_MIN = 36; // TUNE-ME — confirm with founder's perfect shot
+export const TARGET_FRAME_PCT_MAX = 46; // TUNE-ME — confirm with founder's perfect shot
 
 /**
  * Prompt thresholds — must stay equal to TARGET_FRAME_PCT_MIN/MAX.
@@ -78,8 +84,8 @@ export const TARGET_FRAME_PCT_MAX = 70; // TUNE-ME
  * which is the device-calibrated measurement range. Captures outside that
  * range are blocked by the captureReady gate.
  */
-export const FAR_PROMPT_BELOW = 35; // must equal TARGET_FRAME_PCT_MIN
-export const CLOSE_PROMPT_ABOVE = 70; // must equal TARGET_FRAME_PCT_MAX
+export const FAR_PROMPT_BELOW = TARGET_FRAME_PCT_MIN;
+export const CLOSE_PROMPT_ABOVE = TARGET_FRAME_PCT_MAX;
 
 /**
  * Off-center threshold. If the closest corner gets within this fraction
@@ -286,7 +292,7 @@ export function computeGuidance(detection: Detection | null): GuidanceState {
     return {
       level: 'warn',
       issue: 'too-far',
-      message: 'Move closer',
+      message: 'Move your phone closer, so the paper fills the screen',
       captureReady: false,
     };
   }
@@ -298,7 +304,7 @@ export function computeGuidance(detection: Detection | null): GuidanceState {
     return {
       level: 'warn',
       issue: 'too-close',
-      message: 'Move back',
+      message: 'Move your phone up a little',
       captureReady: false,
     };
   }

@@ -28,6 +28,8 @@ import {
   computeFreeGuidance,
   GuidanceIssue,
   GuidanceState,
+  TARGET_FRAME_PCT_MIN,
+  TARGET_FRAME_PCT_MAX,
 } from '@/lib/capture-v2/capture-guidance';
 import {
   extractMultiArc,
@@ -285,6 +287,19 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false,
       : computeGuidance(null)
   );
 
+  // Never stuck (Dec 15, 2026): if a top-down shot stays blocked for 4
+  // seconds, the tester may take it anyway. The stored card homography still
+  // records how far away the phone was, so these photos show up in the data.
+  const [allowAnyway, setAllowAnyway] = useState(false);
+  useEffect(() => {
+    if (status !== 'streaming' || guidance.captureReady) {
+      setAllowAnyway(false);
+      return;
+    }
+    const t = setTimeout(() => setAllowAnyway(true), 4000);
+    return () => clearTimeout(t);
+  }, [status, guidance.captureReady, shotSpec]);
+
   // Raw detection — updated on every CardOverlay callback (~4 Hz) BEFORE
   // the hysteresis filter, so the debug panel always shows the live detector
   // output rather than the smoothed committed state.
@@ -518,7 +533,7 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false,
     //   framePct ∈ [35 %, 70 %], tilt < 7°.
     // Curl shots: captureReady requires card detected, centered,
     //   framePct ∈ (5 %, 95 %).
-    if (!guidance.captureReady) {
+    if (!guidance.captureReady && !allowAnyway) {
       // eslint-disable-next-line no-console
       console.warn(
         '[LiveCaptureView] capture blocked — captureReady is false',
@@ -876,26 +891,32 @@ export default function LiveCaptureView({ onPhotoTaken, shotSpec, debug = false,
       <div className="space-y-2">
         <button
           onClick={capturePhoto}
-          disabled={status !== 'streaming' || !guidance.captureReady}
+          disabled={status !== 'streaming' || (!guidance.captureReady && !allowAnyway)}
           className="w-full rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/40 disabled:cursor-not-allowed px-6 py-3 text-white font-medium transition-colors"
         >
           {status === 'capturing'
             ? 'Capturing…'
             : guidance.captureReady
               ? 'Capture'
-              : 'Waiting for card…'}
+              : allowAnyway
+                ? 'Take photo anyway'
+                : guidance.issue === 'no-card'
+                  ? 'Waiting for card…'
+                  : 'Adjust your phone…'}
         </button>
         {!guidance.captureReady && status === 'streaming' && (
           <p className="text-xs text-white/45 text-center">
-            {guidance.issue === 'no-card'
-              ? 'Position the reference card in frame'
-              : 'Follow the guidance above to unlock capture'}
+            {allowAnyway
+              ? 'Best to follow the tip above, but you can take it now'
+              : guidance.issue === 'no-card'
+                ? 'Position the reference card in frame'
+                : 'Follow the guidance above to unlock capture'}
           </p>
         )}
 
       </div>
 
-      {streamSettings && (
+      {debug && streamSettings && (
         <div className="text-xs text-white/60">
           Stream: {streamSettings.width ?? '?'}×{streamSettings.height ?? '?'}
           {streamSettings.frameRate
@@ -961,8 +982,8 @@ function DebugPanel({
   // Front/side profile shots have no distance gate, so thresholds are shown
   // as n/a but framePct is still displayed for informational calibration.
   const isCardShot = shotSpec?.requiresCard ?? true;
-  const loThr = isCardShot ? 35 : 0;
-  const hiThr = isCardShot ? 70 : 100;
+  const loThr = isCardShot ? TARGET_FRAME_PCT_MIN : 0;
+  const hiThr = isCardShot ? TARGET_FRAME_PCT_MAX : 100;
 
   return (
     <div className="absolute z-30 bottom-3 right-3 px-2 py-1.5 rounded bg-black/75 text-white text-[9px] font-mono leading-snug pointer-events-none max-w-[170px]">
@@ -1002,7 +1023,7 @@ function DebugPanel({
           shot={shotSpec?.shotType ?? 'n/a'}
         </div>
         <div className="text-white/50 text-[8px]">
-          {isCardShot ? 'thr 35–70%' : 'no thr'}
+          {isCardShot ? `thr ${TARGET_FRAME_PCT_MIN}–${TARGET_FRAME_PCT_MAX}%` : 'no thr'}
         </div>
       </div>
     </div>

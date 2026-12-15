@@ -79,7 +79,14 @@ type Phase =
       p2:            Point;
       autoCandidate: ComputerProposal<Point> | null;
       blurScore:     number | null }
-  | { step: 'done'; result: ICResult };
+  /**
+   * All three placed. auto / proposalAccepted / blurScore are kept so a drag
+   * (Dec 15, 2026) can rebuild the result with the same provenance rules.
+   */
+  | { step: 'done'; result: ICResult;
+      auto:             ComputerProposal<Point> | null;
+      proposalAccepted: boolean;
+      blurScore:        number | null };
 
 type Props = {
   captureImageId: string;
@@ -693,13 +700,14 @@ export function TransverseCanvas({
 
   // ── Click handler ───────────────────────────────────────────────────────────
   const handleClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (suppressClickRef.current) { suppressClickRef.current = false; return; }
     if (accepting || phase.step === 'done') return;
     // In apex_auto: any canvas click = override the apex with the clicked point
     if (phase.step === 'apex_auto') {
       const pt: Point = pointerToImagePoint(e.currentTarget, e.clientX, e.clientY);
       // Founder clicked to override — proposal not accepted
       const result = buildResult(phase.p1, phase.p2, pt, widthMm, phase.candidate, false, phase.blurScore, attemptCountRef.current);
-      setPhase({ step: 'done', result });
+      setPhase({ step: 'done', result, auto: phase.candidate, proposalAccepted: false, blurScore: phase.blurScore });
       return;
     }
 
@@ -729,16 +737,104 @@ export function TransverseCanvas({
     if (phase.step === 'apex_manual') {
       // Founder placed apex manually — proposal not accepted (or was null)
       const result = buildResult(phase.p1, phase.p2, pt, widthMm, phase.autoCandidate, false, phase.blurScore, attemptCountRef.current);
-      setPhase({ step: 'done', result });
+      setPhase({ step: 'done', result, auto: phase.autoCandidate, proposalAccepted: false, blurScore: phase.blurScore });
     }
   }, [phase, accepting, widthMm]);
+
+  // ── Drag to refine (Dec 15, 2026) ──────────────────────────────────────────
+  // Same behaviour as the side-profile (apex) tool: any point already placed can
+  // be dragged, right after it is clicked or once all three are in. A drag never
+  // places a new point (the click that ends a drag is ignored).
+  type DragTarget = 'p1' | 'p2' | 'apex';
+  const dragRef          = useRef<DragTarget | null>(null);
+  const suppressClickRef = useRef(false);
+  const [isDragging,  setIsDragging]  = useState(false);
+  const [hoverTarget, setHoverTarget] = useState<DragTarget | null>(null);
+  const phaseRef = useRef<Phase>(phase);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  const placedPoints = (ph: Phase): Partial<Record<DragTarget, Point>> =>
+    ph.step === 'placed_p1'   ? { p1: ph.p1 } :
+    ph.step === 'apex_auto'   ? { p1: ph.p1, p2: ph.p2 } :
+    ph.step === 'apex_manual' ? { p1: ph.p1, p2: ph.p2 } :
+    ph.step === 'done'        ? { p1: ph.result.p1, p2: ph.result.p2, apex: ph.result.apex } : {};
+
+  const hitTest = (canvas: HTMLCanvasElement, pt: Point, ph: Phase): DragTarget | null => {
+    const r = Math.max(20, Math.round(canvas.width * 0.022));
+    const pts = placedPoints(ph);
+    for (const k of ['apex', 'p1', 'p2'] as DragTarget[]) {   // apex first: smallest, most precise
+      const q = pts[k];
+      if (q && Math.hypot(q.x - pt.x, q.y - pt.y) < r) return k;
+    }
+    return null;
+  };
+
+  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (accepting) return;
+    const pt = pointerToImagePoint(e.currentTarget, e.clientX, e.clientY);
+    const target = hitTest(e.currentTarget, pt, phaseRef.current);
+    if (!target) return;
+    e.preventDefault();
+    dragRef.current = target;
+    suppressClickRef.current = true;
+    setIsDragging(true);
+  }, [accepting]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = e.currentTarget;
+    const pt = pointerToImagePoint(canvas, e.clientX, e.clientY);
+    const target = dragRef.current;
+    if (target === null) { setHoverTarget(hitTest(canvas, pt, phaseRef.current)); return; }
+    setPhase(prev => {
+      if (prev.step === 'placed_p1' && target === 'p1') return { ...prev, p1: pt };
+      if (prev.step === 'apex_auto' && target !== 'apex') {
+        // The suggestion was found for the old edges: drop to a manual apex click, keep it for provenance.
+        return { step: 'apex_manual', p1: target === 'p1' ? pt : prev.p1, p2: target === 'p2' ? pt : prev.p2,
+                 autoCandidate: prev.candidate, blurScore: prev.blurScore };
+      }
+      if (prev.step === 'apex_manual' && target !== 'apex') {
+        return { ...prev, p1: target === 'p1' ? pt : prev.p1, p2: target === 'p2' ? pt : prev.p2 };
+      }
+      if (prev.step === 'done') {
+        const r = prev.result;
+        const p1 = target === 'p1' ? pt : r.p1, p2 = target === 'p2' ? pt : r.p2, apex = target === 'apex' ? pt : r.apex;
+        const accepted = target === 'apex' ? false : prev.proposalAccepted;
+        return { ...prev, proposalAccepted: accepted,
+                 result: buildResult(p1, p2, apex, widthMm, prev.auto, accepted, prev.blurScore, attemptCountRef.current) };
+      }
+      return prev;
+    });
+  }, [widthMm]);
+
+  const endDrag = useCallback(() => {
+    if (dragRef.current === null) return;
+    dragRef.current = null;
+    setIsDragging(false);
+    // Re-read sharpness for the moved edges once, at the end of the drag.
+    const canvas = canvasRef.current;
+    setPhase(prev => {
+      if (!canvas) return prev;
+      if (prev.step === 'done') {
+        const r = prev.result, b = computeBlurScore(canvas, r.p1, r.p2);
+        return { ...prev, blurScore: b, result: buildResult(r.p1, r.p2, r.apex, widthMm, prev.auto, prev.proposalAccepted, b, attemptCountRef.current) };
+      }
+      if (prev.step === 'apex_manual') return { ...prev, blurScore: computeBlurScore(canvas, prev.p1, prev.p2) };
+      return prev;
+    });
+  }, [widthMm]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, [isDragging, endDrag]);
 
   // ── Accept suggested apex ────────────────────────────────────────────────────
   const handleAcceptSuggestion = useCallback(() => {
     if (phase.step !== 'apex_auto') return;
     // Founder accepted computer's proposal — proposalAccepted = true
     const result = buildResult(phase.p1, phase.p2, phase.candidate.value, widthMm, phase.candidate, true, phase.blurScore, attemptCountRef.current);
-    setPhase({ step: 'done', result });
+    setPhase({ step: 'done', result, auto: phase.candidate, proposalAccepted: true, blurScore: phase.blurScore });
   }, [phase, widthMm]);
 
   // ── Re-pick apex (from apex_auto → apex_manual) ──────────────────────────────
@@ -792,15 +888,18 @@ export function TransverseCanvas({
   // ── Derive instruction + cursor ─────────────────────────────────────────────
   const instruction: { text: string; variant?: 'neutral' | 'suggest' | 'warn' } | null =
     phase.step === 'idle'         ? { text: 'Step 1 — Click the left lateral edge (sidewall endpoint)' } :
-    phase.step === 'placed_p1'    ? { text: 'Step 2 — Click the right lateral edge (sidewall endpoint)' } :
+    phase.step === 'placed_p1'    ? { text: 'Step 2 — Click the right lateral edge (sidewall endpoint)  ·  drag the first point to adjust' } :
     phase.step === 'apex_auto'
       ? phase.candidate.confidence === 'high'
           ? { text: 'Auto-detected apex  ·  Accept below or click anywhere to reposition', variant: 'suggest' }
           : { text: 'Weak auto-detection  ·  Accept if correct, click canvas to reposition, or Re-pick', variant: 'warn' }
-      : phase.step === 'apex_manual' ? { text: 'Step 3 — Click the apex — highest visible point of the arc' }
+      : phase.step === 'apex_manual' ? { text: 'Step 3 — Click the apex — highest visible point of the arc  ·  drag the edge points to adjust' }
+      : phase.step === 'done'        ? { text: 'Drag any point to refine, then Accept.' }
       : null;
 
   const cursor =
+    isDragging                 ? 'grabbing'   :
+    hoverTarget                ? 'grab'       :
     phase.step === 'done'      ? 'default'    :
     phase.step === 'apex_auto' ? 'crosshair'  :
     accepting                  ? 'wait'       :
@@ -826,6 +925,10 @@ export function TransverseCanvas({
         <canvas
           ref={canvasRef}
           onClick={handleClick}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={endDrag}
+          onMouseLeave={() => setHoverTarget(null)}
           style={{
             display:    imgLoaded ? 'block' : 'none',
             maxWidth:   '100%',
