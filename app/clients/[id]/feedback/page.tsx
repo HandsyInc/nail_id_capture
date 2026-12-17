@@ -8,12 +8,15 @@ import {
   applicationMethodLabel,
   fitLevelLabel,
   isStyleNotTried,
+  issueWhereLabel,
   levelOf,
   normalizeFingerFeedback,
   readSizingHabit,
   sizingHabitLabel,
   reasonLabel,
   summariseFinger,
+  wearAsIsLabel,
+  type CandidateEvaluation,
   type CandidateRef,
 } from "@/lib/try-these-feedback";
 import { HAND_FINGERS, engineShapeLabel } from "@/lib/canonical-geometry";
@@ -373,27 +376,54 @@ export default async function ClientFeedbackPage({
                                 }}
                               >
                                 {fitLevelLabel(levelOf(ev))}
+                                {/* Dec 16 2026: as it comes, or only after filing? */}
+                                {ev.wearAsIs && (
+                                  <div style={{ fontWeight: 400, fontSize: "0.72rem", color: "#d1d5db" }}>
+                                    Wear as is: {wearAsIsLabel(ev.wearAsIs)}
+                                  </div>
+                                )}
                               </td>
                               <td style={{ ...cellStyle, maxWidth: 260 }}>
-                                {ev.failureReasons.length === 0 ? (
+                                {ev.failureReasons.length === 0 && (ev.observations ?? []).length === 0 ? (
                                   <span style={{ color: "#6b7280" }}>—</span>
                                 ) : (
-                                  ev.failureReasons.map((r) => (
-                                    <span
-                                      key={r}
-                                      style={{
-                                        display: "inline-block",
-                                        fontSize: "0.72rem",
-                                        padding: "0.1rem 0.4rem",
-                                        margin: "0.1rem 0.2rem 0.1rem 0",
-                                        borderRadius: 999,
-                                        background: "#7f1d1d",
-                                        color: "#fecaca",
-                                      }}
-                                    >
-                                      {reasonLabel(r)}
-                                    </span>
-                                  ))
+                                  <>
+                                    {ev.failureReasons.map((r) => (
+                                      <span
+                                        key={r}
+                                        style={{
+                                          display: "inline-block",
+                                          fontSize: "0.72rem",
+                                          padding: "0.1rem 0.4rem",
+                                          margin: "0.1rem 0.2rem 0.1rem 0",
+                                          borderRadius: 999,
+                                          background: "#7f1d1d",
+                                          color: "#fecaca",
+                                        }}
+                                      >
+                                        {reasonLabel(r)}
+                                        {whereSuffix(ev, r)}
+                                      </span>
+                                    ))}
+                                    {/* Observations on a tip that fitted: noted, not a failure. */}
+                                    {(ev.observations ?? []).map((r) => (
+                                      <span
+                                        key={`noticed-${r}`}
+                                        style={{
+                                          display: "inline-block",
+                                          fontSize: "0.72rem",
+                                          padding: "0.1rem 0.4rem",
+                                          margin: "0.1rem 0.2rem 0.1rem 0",
+                                          borderRadius: 999,
+                                          background: "#374151",
+                                          color: "#e5e7eb",
+                                        }}
+                                      >
+                                        Noticed: {reasonLabel(r)}
+                                        {whereSuffix(ev, r)}
+                                      </span>
+                                    ))}
+                                  </>
                                 )}
                               </td>
                               {i === 0 && (
@@ -441,6 +471,13 @@ export default async function ClientFeedbackPage({
       })}
     </main>
   );
+}
+
+/** " (near the cuticle, middle)" for a reason whose position was given. */
+function whereSuffix(ev: CandidateEvaluation, reason: string): string {
+  const places = ev.reasonWhere?.[reason];
+  if (!places || places.length === 0) return "";
+  return ` (${places.map((p) => issueWhereLabel(p).toLowerCase()).join(", ")})`;
 }
 
 function FeedbackPhoto({

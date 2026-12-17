@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { buildTryTheseSheet, FIT_INSTRUCTIONS } from "@/lib/try-these";
+import { buildTryTheseSheet } from "@/lib/try-these";
 import { closeCallAlternates } from "@/lib/close-call-alternates";
+import { cohort3TipSet } from "@/lib/cohort3-tip-sets";
 import {
   BundleFeedbackForm,
   FittingList,
@@ -58,6 +59,7 @@ export default async function TryTheseBundlePage({
           id: true,
           shape: true,
           results: true,
+          snapshot: { select: { captureSessionId: true } },
           resultLinks: { where: { revokedAt: null }, select: { token: true } },
         },
       },
@@ -67,8 +69,9 @@ export default async function TryTheseBundlePage({
   if (rows.length === 0) notFound();
 
   const clientName = rows[0].client.name;
-  const resultLinkToken =
-    rows.flatMap((r) => r.lockedPrediction.resultLinks).find((l) => l?.token)?.token ?? null;
+  // Cohort 3: the older "fitting list" page (/r/...) still lists the locked v1.1 sizes, not the final
+  // tip sets on this form, so it is not offered to participants from here.
+  const resultLinkToken: string | null = null;
 
   if (rows[0].expiresAt.getTime() <= Date.now()) {
     return (
@@ -92,6 +95,7 @@ export default async function TryTheseBundlePage({
         shapeLabel,
         row.lockedPrediction.results as never,
         closeCallAlternates(row.lockedPrediction.id),
+        cohort3TipSet(row.lockedPrediction.snapshot?.captureSessionId, row.lockedPrediction.shape),
       );
       return {
         rowToken: row.token,
@@ -125,31 +129,9 @@ export default async function TryTheseBundlePage({
 
   return (
     <main style={{ padding: "1.25rem", maxWidth: 560, margin: "0 auto", fontSize: "1rem" }}>
-      <h1 style={{ fontSize: "1.3rem" }}>Try These — {clientName}</h1>
-      <p style={{ color: "#9ca3af", fontSize: "0.9rem" }}>
-        {shapes.length} style{shapes.length === 1 ? "" : "s"} to try. Work through them in any
-        order, then send everything at once. For each finger, tell us which option you tried and
-        how it went — if you tried both, you can rate both.
-      </p>
-
-      <section
-        style={{
-          border: "1px solid #374151",
-          borderRadius: 8,
-          padding: "0.9rem 1rem",
-          margin: "1rem 0",
-        }}
-      >
-        {FIT_INSTRUCTIONS.map((ins) => (
-          <div key={ins.heading} style={{ marginBottom: "0.6rem" }}>
-            <p style={{ fontWeight: 600, fontSize: "0.9rem", margin: 0 }}>{ins.heading}</p>
-            <p style={{ fontSize: "0.85rem", color: "#9ca3af", margin: 0 }}>{ins.body}</p>
-          </div>
-        ))}
-      </section>
-
       <BundleFeedbackForm
         bundleToken={params.bundleToken}
+        clientName={clientName}
         shapes={shapes}
         resultLinkToken={resultLinkToken}
         surveyDone={surveyDone}

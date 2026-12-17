@@ -6,9 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { uploadToR2 } from "@/lib/r2";
 import { HAND_FINGERS } from "@/lib/canonical-geometry";
 import { buildTryTheseFinger } from "@/lib/try-these";
+import { cohort3TipSet } from "@/lib/cohort3-tip-sets";
 import {
   CANDIDATE_REFS,
+  DIFFERENCE_WHERE,
   FIT_FAILURE_REASONS,
+  ISSUE_WHERE,
+  REASONS_WITH_WHERE,
+  WEAR_AS_IS,
   APPLICATION_METHODS,
   SIZING_HABITS,
   STYLE_META_KEY,
@@ -17,6 +22,7 @@ import {
   type FitLevel,
   type FingerFeedback,
   type StyleMeta,
+  type WearAsIs,
 } from "@/lib/try-these-feedback";
 
 /**
@@ -50,7 +56,10 @@ export type BundleSubmitState =
   | { status: "success"; savedShapes: string[]; skippedShapes: string[]; openShapes: string[] }
   | { status: "error"; message: string };
 
+const VALID_WHERE = new Set(DIFFERENCE_WHERE.map((w) => w.value));
 const VALID_REASONS = new Set<string>(FIT_FAILURE_REASONS.map((r) => r.value));
+const VALID_ISSUE_WHERE = new Set<string>(ISSUE_WHERE.map((w) => w.value));
+const VALID_WEAR = new Set<string>(WEAR_AS_IS.map((w) => w.value));
 const VALID_SIZES = new Set<string>(USUAL_SIZE_CHOICES);
 const VALID_HABITS = new Set<string>(SIZING_HABITS.map((h) => h.value));
 const VALID_METHODS = new Set<string>(APPLICATION_METHODS.map((m) => m.value));
@@ -78,7 +87,9 @@ export async function submitBundledValidationFeedback(
   try {
     const rows = await prisma.validationFeedback.findMany({
       where: { bundleToken },
-      include: { lockedPrediction: true },
+      include: {
+        lockedPrediction: { include: { snapshot: { select: { captureSessionId: true } } } },
+      },
     });
 
     if (rows.length === 0) {
@@ -110,6 +121,10 @@ export async function submitBundledValidationFeedback(
     const applicationMethod = VALID_METHODS.has(methodRaw)
       ? (methodRaw as StyleMeta["applicationMethod"])
       : null;
+    const handRaw = str(formData, "__wearer.writingHand");
+    const writingHand = ["right", "left", "both"].includes(handRaw) ? handRaw : null;
+    const sidesRaw = str(formData, "__wearer.deepSides");
+    const deepSides = ["yes", "a_little", "no", "not_sure"].includes(sidesRaw) ? sidesRaw : null;
     const applicationMethodOther =
       applicationMethod === "other"
         ? str(formData, "__wearer.applicationMethodOther").slice(0, 500) || null
@@ -137,14 +152,20 @@ export async function submitBundledValidationFeedback(
           customizesCuticle,
           applicationMethod,
           applicationMethodOther,
+          writingHand,
+          deepSides,
         },
       };
 
       if (!styleNotTried) {
         const results = row.lockedPrediction.results as Record<string, unknown>;
+        const tipSets = cohort3TipSet(
+          row.lockedPrediction.snapshot?.captureSessionId,
+          row.lockedPrediction.shape,
+        );
 
         for (const hf of HAND_FINGERS) {
-          const finger = buildTryTheseFinger(hf, results[hf] as never);
+          const finger = buildTryTheseFinger(hf, results[hf] as never, undefined, tipSets[hf]);
           if (finger.status.kind !== "options") continue;
 
           const prefix = `${row.token}.${hf}`;
@@ -160,14 +181,32 @@ export async function submitBundledValidationFeedback(
 
             const label = str(formData, `${prefix}.${candidate}.label`) || candidate;
 
-            // Reasons are asked for "did not fit" and, optionally, "close".
-            const failureReasons =
-              fitLevel !== "fits"
-                ? formData
-                    .getAll(`${prefix}.${candidate}.reasons`)
-                    .map((v) => String(v))
-                    .filter((v) => VALID_REASONS.has(v))
-                : [];
+            // One tick list per tip. For "did not fit" and "close" the ticks
+            // are failure reasons; for "fits" they are optional observations,
+            // stored apart so failureReasons stays empty for a tip that fitted.
+            const ticked = formData
+              .getAll(`${prefix}.${candidate}.reasons`)
+              .map((v) => String(v))
+              .filter((v) => VALID_REASONS.has(v));
+            const failureReasons = fitLevel !== "fits" ? ticked : [];
+            const observations = fitLevel === "fits" ? ticked : [];
+
+            // Where along the nail each ticked reason was noticed (Dec 16 2026).
+            const reasonWhere: Record<string, string[]> = {};
+            for (const reason of ticked) {
+              if (!REASONS_WITH_WHERE.includes(reason)) continue;
+              const places = formData
+                .getAll(`${prefix}.${candidate}.where.${reason}`)
+                .map((v) => String(v))
+                .filter((v) => VALID_ISSUE_WHERE.has(v));
+              if (places.length > 0) reasonWhere[reason] = places;
+            }
+
+            // "Would you wear it exactly as it is?" Asked only for a tip the
+            // wearer would wear at all ("fits" or "close").
+            const wearRaw = str(formData, `${prefix}.${candidate}.wearAsIs`);
+            const wearAsIs =
+              fitLevel !== "no_fit" && VALID_WEAR.has(wearRaw) ? (wearRaw as WearAsIs) : null;
 
             evaluations.push({
               candidate,
@@ -175,10 +214,32 @@ export async function submitBundledValidationFeedback(
               fits: fitLevel !== "no_fit",
               fitLevel,
               failureReasons,
+              ...(wearAsIs ? { wearAsIs } : {}),
+              ...(observations.length > 0 ? { observations } : {}),
+              ...(Object.keys(reasonWhere).length > 0 ? { reasonWhere } : {}),
             });
           }
 
-          if (evaluations.length === 0) continue; // finger untouched — not recorded
+          // Cohort 3+: tips the wearer doesn't own, which tip fits better, and where.
+          const notOwned = CANDIDATE_REFS.filter(
+            (c) => str(formData, `${prefix}.${c}.notOwned`) === "on",
+          );
+          const prefRaw = str(formData, `${prefix}.preference`);
+          const preference =
+            prefRaw === "same" || prefRaw === "neither" || CANDIDATE_REFS.includes(prefRaw as never)
+              ? prefRaw
+              : null;
+          const differenceWhere = formData
+            .getAll(`${prefix}.differenceWhere`)
+            .map((v) => String(v))
+            .filter((v) => VALID_WHERE.has(v));
+          const diffRaw = str(formData, `${prefix}.differenceNote`).trim();
+          const differenceNote = diffRaw ? diffRaw.slice(0, 1000) : null;
+
+          const noUsualSize = str(formData, `${prefix}.noUsualSize`) === "on";
+          const usualOnly = sizePair(formData, `${prefix}.usualSize`);
+          if (evaluations.length === 0 && notOwned.length === 0 && !preference && usualOnly.length === 0 && !noUsualSize)
+            continue; // finger untouched — not recorded
 
           // The known-good size is only meaningful as a correction to a
           // total miss. Refusing it otherwise keeps a stray value from a
@@ -205,7 +266,18 @@ export async function submitBundledValidationFeedback(
             photoKey = key;
           }
 
-          items[hf] = { evaluations, knownGoodSize, usualSizes, notes, photoKey };
+          items[hf] = {
+            evaluations,
+            knownGoodSize,
+            usualSizes,
+            notes,
+            photoKey,
+            notOwned,
+            preference,
+            differenceWhere,
+            differenceNote,
+            noUsualSize,
+          };
         }
       }
 

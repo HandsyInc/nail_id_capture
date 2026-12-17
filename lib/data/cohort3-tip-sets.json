@@ -1,0 +1,1568 @@
+{
+  "generatedAt": "2026-12-16T18:05:00-05:00",
+  "note": "Cohort 3 tip sets v8 FINAL (Dec 16, 2026): final first and second options, v1.1 pick as a blind comparison where it differs, planned blind test tips, approved blind third tips. Order fixed at random per finger. Empty list = not on the form this round. Roles kept only in the validation folder. v8 = v6 plus the Christelle right-index re-click addendum (three slots) plus three experimental comparison tips placed at random.",
+  "bySession": {
+    "cmxkoet4u0023zxrq9ld0eil5": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 2"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5.5",
+          "Sculpted 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 5"
+        ],
+        "LEFT_RING": [
+          "Natural 5",
+          "Natural 5.5",
+          "Natural 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 9",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 1",
+          "Natural 2"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 5.5",
+          "Sculpted 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 3"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Natural 4",
+          "Sculpted 5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 7",
+          "Natural 8",
+          "Sculpted 8"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 2",
+          "Natural 2"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5.5",
+          "Natural 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 4",
+          "Natural 4"
+        ],
+        "LEFT_RING": [
+          "Natural 4.5",
+          "Sculpted 4.5",
+          "Natural 5.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 9",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 1",
+          "Natural 2",
+          "Sculpted 2"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 6",
+          "Sculpted 6.5",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 5",
+          "Natural 4",
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 9",
+          "Natural 7",
+          "Sculpted 8"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 2",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5.5",
+          "Sculpted 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 3",
+          "Sculpted 4"
+        ],
+        "LEFT_RING": [
+          "Sculpted 5",
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 9",
+          "Sculpted 8",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 1",
+          "Sculpted 2"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 5.5",
+          "Natural 6",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 4.5",
+          "Sculpted 3"
+        ],
+        "RIGHT_RING": [
+          "Natural 4.5",
+          "Natural 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 9",
+          "Natural 7",
+          "Natural 8"
+        ]
+      }
+    },
+    "cmxko39hs001pzxrq3v5k2fhi": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 2"
+        ],
+        "LEFT_RING": [
+          "Natural 3",
+          "Sculpted 3"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 6.5",
+          "Natural 7",
+          "Natural 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 3"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 6"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 0",
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4",
+          "Natural 3",
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 2",
+          "Natural 2"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4",
+          "Natural 4"
+        ],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Natural 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 4",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 4",
+          "Sculpted 3",
+          "Natural 3",
+          "Natural 4"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 6.5",
+          "Natural 6",
+          "Natural 6.5"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 4.5",
+          "Sculpted 5",
+          "Natural 3",
+          "Sculpted 4"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 2",
+          "Sculpted 4",
+          "Sculpted 1"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4.5",
+          "Natural 3",
+          "Sculpted 4",
+          "Natural 4"
+        ],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Sculpted 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 4",
+          "Natural 3"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 4",
+          "Sculpted 3",
+          "Sculpted 0",
+          "Sculpted 1"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Natural 3",
+          "Natural 4",
+          "Sculpted 3"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Sculpted 6",
+          "Natural 6"
+        ]
+      }
+    },
+    "cmxklzpfv0012zxrq43ds2avl": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Sculpted 2",
+          "Natural 1",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5.5",
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "LEFT_RING": [
+          "Natural 5.5",
+          "Natural 5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 7",
+          "Natural 6.5",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 3",
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Sculpted 6"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5.5",
+          "Sculpted 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 5.5",
+          "Natural 4.5",
+          "Sculpted 5"
+        ],
+        "LEFT_RING": [
+          "Natural 5.5",
+          "Natural 6"
+        ],
+        "LEFT_PINKY": [
+          "Natural 6.5",
+          "Natural 8",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5.5",
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 4",
+          "Natural 4",
+          "Natural 5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 7"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5.5",
+          "Natural 5.5",
+          "Natural 6"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 6",
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "LEFT_RING": [
+          "Sculpted 5.5",
+          "Sculpted 6",
+          "Natural 5.5",
+          "Natural 6.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 8",
+          "Sculpted 7",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 5",
+          "Natural 5.5",
+          "Natural 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 3",
+          "Natural 4",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 4",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 7",
+          "Natural 6.5"
+        ]
+      }
+    },
+    "cmxkkks5p000azxrqor5mugch": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 00",
+          "Natural 1",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4.5",
+          "Sculpted 5",
+          "Natural 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 4",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Sculpted 5.5",
+          "Natural 5.5",
+          "Natural 6"
+        ],
+        "LEFT_PINKY": [
+          "Natural 9",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Natural 00",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 5",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 6",
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 8",
+          "Natural 9"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 0",
+          "Sculpted 00"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4.5",
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 4.5",
+          "Natural 4.5",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Natural 6.5",
+          "Natural 5.5",
+          "Sculpted 5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 9",
+          "Sculpted 8",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00",
+          "Sculpted 0",
+          "Natural 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 4.5",
+          "Sculpted 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Sculpted 5.5",
+          "Natural 6.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 9",
+          "Sculpted 8"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5",
+          "Natural 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 5",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Sculpted 5.5",
+          "Natural 5.5",
+          "Natural 6.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 8",
+          "Natural 9"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Natural 6",
+          "Natural 5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 8",
+          "Natural 8"
+        ]
+      }
+    },
+    "cmxkleg6l000rzxrqf5jyqa8l": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 1",
+          "Sculpted 2"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5",
+          "Natural 4.5",
+          "Natural 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 3",
+          "Natural 2"
+        ],
+        "LEFT_RING": [],
+        "LEFT_PINKY": [
+          "Natural 9",
+          "Sculpted 7",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 2",
+          "Natural 1"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 5",
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 3",
+          "Natural 4"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 7",
+          "Natural 9",
+          "Sculpted 8"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 1",
+          "Sculpted 0",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 4.5",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 2",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Natural 6.5",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 1",
+          "Natural 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Sculpted 5.5",
+          "Sculpted 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 5",
+          "Natural 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 8",
+          "Natural 8"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 3",
+          "Sculpted 2"
+        ],
+        "LEFT_RING": [],
+        "LEFT_PINKY": [
+          "Sculpted 7",
+          "Natural 8",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 0",
+          "Natural 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5.5",
+          "Natural 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 5.5",
+          "Natural 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 8",
+          "Sculpted 8",
+          "Natural 7"
+        ]
+      }
+    },
+    "cmxklf9ds000tzxrqii5jym7l": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Sculpted 1",
+          "Natural 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 2",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Natural 4",
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 6",
+          "Natural 7",
+          "Natural 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Natural 1",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 3",
+          "Sculpted 3"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 2"
+        ],
+        "RIGHT_RING": [],
+        "RIGHT_PINKY": []
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4.5",
+          "Sculpted 4",
+          "Natural 4"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4",
+          "Natural 4",
+          "Natural 5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 6.5",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 4",
+          "Sculpted 4"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 2",
+          "Natural 2"
+        ],
+        "RIGHT_RING": [],
+        "RIGHT_PINKY": []
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 4",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4",
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 6.5",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 3",
+          "Sculpted 4"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 1",
+          "Sculpted 2",
+          "Natural 1"
+        ],
+        "RIGHT_RING": [],
+        "RIGHT_PINKY": []
+      }
+    },
+    "cmxkocrha001yzxrqcclrvv3f": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 1",
+          "Sculpted 2"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5.5",
+          "Natural 6"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 5",
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "LEFT_RING": [
+          "Natural 5",
+          "Natural 4.5",
+          "Natural 6"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 8",
+          "Natural 9",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 1",
+          "Sculpted 2",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 6",
+          "Natural 6.5",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Sculpted 5.5",
+          "Natural 6"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 8",
+          "Natural 7",
+          "Sculpted 8"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 1",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 6",
+          "Sculpted 6.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 4.5",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Natural 5.5",
+          "Natural 6",
+          "Natural 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 9",
+          "Natural 8",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 1",
+          "Sculpted 0",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 6.5",
+          "Natural 6",
+          "Natural 7",
+          "Natural 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Natural 6",
+          "Sculpted 6.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 9",
+          "Natural 7",
+          "Sculpted 8"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 6",
+          "Sculpted 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 5",
+          "Natural 4.5"
+        ],
+        "LEFT_RING": [
+          "Natural 5.5",
+          "Natural 5",
+          "Natural 6.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 8",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 00",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 7",
+          "Natural 6",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 5.5",
+          "Natural 6",
+          "Natural 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 8",
+          "Natural 8",
+          "Natural 7"
+        ]
+      }
+    },
+    "cmxkkr7ts000izxrqhie3z5gf": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Sculpted 2",
+          "Sculpted 1",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5",
+          "Natural 6.5",
+          "Natural 6"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 3",
+          "Natural 4.5",
+          "Sculpted 5"
+        ],
+        "LEFT_RING": [
+          "Natural 5",
+          "Natural 6",
+          "Natural 5.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 8",
+          "Natural 7",
+          "Natural 9"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Natural 0",
+          "Sculpted 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 5.5",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Sculpted 4.5",
+          "Natural 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 4.5",
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 7",
+          "Natural 7"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5",
+          "Natural 6",
+          "Sculpted 6.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "LEFT_RING": [
+          "Natural 6",
+          "Sculpted 5",
+          "Natural 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Sculpted 8",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 0",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Sculpted 5.5",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 5"
+        ],
+        "RIGHT_RING": [
+          "Natural 4",
+          "Sculpted 4",
+          "Natural 5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 8",
+          "Natural 7"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5.5",
+          "Sculpted 6",
+          "Natural 6"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 5",
+          "Sculpted 4",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Natural 5",
+          "Sculpted 5",
+          "Natural 6.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 8",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00",
+          "Natural 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 7",
+          "Natural 8",
+          "Natural 7"
+        ]
+      }
+    },
+    "cmxkmai180016zxrqyh8x2q7e": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Sculpted 0",
+          "Natural 0",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 2",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4.5",
+          "Natural 3"
+        ],
+        "LEFT_PINKY": [
+          "Natural 5.5",
+          "Natural 6",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 3",
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 2",
+          "Sculpted 3"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6",
+          "Natural 6.5"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 00",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4.5",
+          "Sculpted 4.5",
+          "Natural 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 3",
+          "Natural 2"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4",
+          "Natural 4"
+        ],
+        "LEFT_PINKY": [
+          "Natural 6",
+          "Natural 5.5",
+          "Sculpted 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00",
+          "Natural 00",
+          "Sculpted 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 3",
+          "Natural 3",
+          "Natural 2"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Natural 4",
+          "Natural 3"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 6.5",
+          "Natural 6",
+          "Natural 6.5"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 3",
+          "Sculpted 1",
+          "Natural 2"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4.5",
+          "Natural 3",
+          "Sculpted 4"
+        ],
+        "LEFT_PINKY": [
+          "Natural 5.5",
+          "Sculpted 6",
+          "Natural 6"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 3",
+          "Sculpted 1",
+          "Natural 2"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 6"
+        ]
+      }
+    },
+    "cmxkkkbis0009zxrqcsaq17cj": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 2",
+          "Natural 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5.5",
+          "Natural 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 4",
+          "Natural 4.5",
+          "Natural 3"
+        ],
+        "LEFT_RING": [
+          "Natural 5.5",
+          "Natural 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Sculpted 7",
+          "Sculpted 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 0",
+          "Sculpted 1",
+          "Natural 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 4.5",
+          "Natural 4"
+        ],
+        "RIGHT_MIDDLE": [
+          "Sculpted 4.5",
+          "Natural 3"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Sculpted 5.5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 8",
+          "Natural 7",
+          "Sculpted 8"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Natural 1",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 5",
+          "Natural 4.5",
+          "Natural 5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 4.5",
+          "Natural 5"
+        ],
+        "LEFT_RING": [
+          "Natural 6",
+          "Natural 4.5",
+          "Sculpted 4.5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 8",
+          "Natural 7",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 0",
+          "Natural 0"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Sculpted 4.5",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4.5",
+          "Natural 4",
+          "Sculpted 4"
+        ],
+        "RIGHT_RING": [
+          "Natural 5.5",
+          "Sculpted 5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 7",
+          "Sculpted 8",
+          "Natural 8"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Sculpted 00",
+          "Natural 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5",
+          "Natural 5.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 4",
+          "Natural 5",
+          "Natural 4.5"
+        ],
+        "LEFT_RING": [
+          "Natural 6",
+          "Natural 5.5",
+          "Sculpted 5"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 7",
+          "Sculpted 8",
+          "Natural 8"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 5",
+          "Sculpted 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 4",
+          "Sculpted 4",
+          "Natural 5",
+          "Sculpted 4.5"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 5.5",
+          "Natural 5.5",
+          "Natural 6"
+        ],
+        "RIGHT_PINKY": [
+          "Sculpted 8",
+          "Natural 7",
+          "Natural 8"
+        ]
+      }
+    },
+    "cmxmagjcy002bzxrq8ukkh9z2": {
+      "ALMOND": {
+        "LEFT_THUMB": [
+          "Natural 1",
+          "Sculpted 2"
+        ],
+        "LEFT_INDEX": [
+          "Sculpted 4.5",
+          "Natural 4",
+          "Natural 3"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 2",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "LEFT_PINKY": [
+          "Sculpted 6.5",
+          "Natural 7",
+          "Natural 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 1",
+          "Natural 0",
+          "Natural 1"
+        ],
+        "RIGHT_INDEX": [
+          "Natural 4",
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 1",
+          "Natural 2"
+        ],
+        "RIGHT_RING": [
+          "Natural 4",
+          "Sculpted 3",
+          "Natural 3"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 6"
+        ]
+      },
+      "COFFIN": {
+        "LEFT_THUMB": [
+          "Natural 1",
+          "Sculpted 1"
+        ],
+        "LEFT_INDEX": [
+          "Natural 5",
+          "Natural 3",
+          "Sculpted 4.5"
+        ],
+        "LEFT_MIDDLE": [
+          "Sculpted 4",
+          "Natural 3",
+          "Sculpted 3"
+        ],
+        "LEFT_RING": [
+          "Natural 4",
+          "Sculpted 4"
+        ],
+        "LEFT_PINKY": [
+          "Natural 6.5",
+          "Natural 7"
+        ],
+        "RIGHT_THUMB": [
+          "Sculpted 0",
+          "Natural 1",
+          "Natural 0"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 4",
+          "Sculpted 3",
+          "Natural 5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 1",
+          "Natural 2",
+          "Sculpted 2"
+        ],
+        "RIGHT_RING": [
+          "Natural 4",
+          "Sculpted 4",
+          "Natural 5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6",
+          "Natural 6.5",
+          "Sculpted 6.5"
+        ]
+      },
+      "STILETTO": {
+        "LEFT_THUMB": [
+          "Natural 0",
+          "Sculpted 0"
+        ],
+        "LEFT_INDEX": [
+          "Natural 4",
+          "Natural 4.5",
+          "Sculpted 3"
+        ],
+        "LEFT_MIDDLE": [
+          "Natural 3",
+          "Sculpted 3",
+          "Sculpted 2"
+        ],
+        "LEFT_RING": [
+          "Sculpted 4",
+          "Natural 3"
+        ],
+        "LEFT_PINKY": [
+          "Natural 7",
+          "Sculpted 6.5"
+        ],
+        "RIGHT_THUMB": [
+          "Natural 00",
+          "Sculpted 00"
+        ],
+        "RIGHT_INDEX": [
+          "Sculpted 3",
+          "Natural 4",
+          "Natural 4.5"
+        ],
+        "RIGHT_MIDDLE": [
+          "Natural 0",
+          "Sculpted 2",
+          "Sculpted 1"
+        ],
+        "RIGHT_RING": [
+          "Sculpted 4",
+          "Natural 3",
+          "Natural 5"
+        ],
+        "RIGHT_PINKY": [
+          "Natural 6.5",
+          "Natural 6",
+          "Sculpted 6"
+        ]
+      }
+    }
+  }
+}

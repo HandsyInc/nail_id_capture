@@ -56,6 +56,10 @@ export type StyleMeta = {
   customizesCuticle?: boolean;
   applicationMethod?: ApplicationMethod | null;
   applicationMethodOther?: string | null;
+  /** Cohort 3+: which hand the wearer writes with ("right" | "left" | "both"). */
+  writingHand?: string | null;
+  /** Cohort 3+: "Do your nails curve down deeply at the sides?" */
+  deepSides?: string | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -161,51 +165,128 @@ export function fitLevelLabel(level: FitLevel): string {
  * is unchanged; `pinches_sides` is now labelled "Too curved" under C-curve;
  * `apex_too_flat` is new.
  */
+/**
+ * Revised Dec 16 2026 (founder direction, Cohort 3): neutral observations
+ * added so a tester reports WHAT she sees rather than diagnosing the cause.
+ *   "Too narrow" / "Too wide"      → kept exactly as they were
+ *   "Too curved" (pinches_sides)   → retired from the form; it bundled two
+ *                                    different observations, now asked
+ *                                    separately as `side_pressure` and
+ *                                    `hollow_centre`
+ *   "Apex: Too flat" (apex_too_flat) → retired from the form; replaced by
+ *                                    `lifts_cuticle` / `lifts_free_edge`
+ *   added `rocks` (its own "Stability" group)
+ * Retired codes still READ correctly (LEGACY_REASON_LABEL below).
+ *
+ * `where: true` marks a reason whose position along the nail is worth
+ * knowing; the form then asks "Where along the nail?" (ISSUE_WHERE).
+ */
 export const FAILURE_REASON_GROUPS = [
   { key: "width", title: "Width", subtitle: "" },
   { key: "c_curve", title: "C-curve", subtitle: "the curve across your nail, side to side" },
   { key: "apex", title: "Apex", subtitle: "the curve along your nail, cuticle to free edge" },
+  { key: "stability", title: "Stability", subtitle: "" },
   { key: "cuticle", title: "Cuticle area", subtitle: "" },
   { key: "shape", title: "Shape", subtitle: "" },
   { key: "other", title: "Other", subtitle: "" },
 ] as const;
 
 export const FIT_FAILURE_REASONS = [
-  { value: "too_narrow", group: "width", label: "Too narrow", hint: "some of my natural nail shows along the sides" },
-  { value: "too_wide", group: "width", label: "Too wide", hint: "the tip overlaps or presses onto the skin at the sides" },
+  { value: "too_narrow", group: "width", label: "Too narrow", hint: "some of my natural nail shows along the sides", where: true },
+  { value: "too_wide", group: "width", label: "Too wide", hint: "the tip overlaps or presses onto the skin at the sides", where: true },
   {
-    value: "pinches_sides",
+    value: "side_pressure",
     group: "c_curve",
-    label: "Too curved",
-    hint: "the tip curls tighter than my nail. It presses into the sides and/or leaves a gap down the middle",
+    label: "Presses or feels tight along the sides",
+    hint: "the tip grips or pinches the sides of my nail",
+    where: true,
   },
-  { value: "too_flat", group: "c_curve", label: "Too flat", hint: "the tip doesn't curve enough, so the sides lift or leave gaps" },
+  {
+    value: "hollow_centre",
+    group: "c_curve",
+    label: "Hollow under the centre",
+    hint: "the sides touch, but there is a gap under the middle of the tip",
+    where: true,
+  },
+  {
+    value: "too_flat",
+    group: "c_curve",
+    label: "Too flat",
+    hint: "the tip doesn't curve enough, so the sides lift or leave gaps",
+    where: true,
+  },
+  { value: "lifts_cuticle", group: "apex", label: "Lifts at the cuticle", hint: "the cuticle end doesn't sit down on my nail", where: false },
+  { value: "lifts_free_edge", group: "apex", label: "Lifts at the free edge", hint: "the free-edge end doesn't sit down on my nail", where: false },
   {
     value: "apex_too_high",
     group: "apex",
     label: "Arches too high",
     hint: "leaves too much gap between the nail tip and my natural nail",
+    where: false,
   },
   {
-    value: "apex_too_flat",
-    group: "apex",
-    label: "Too flat",
-    hint: "the tip doesn't curve enough, so it lifts at the cuticle or at the sides",
+    value: "rocks",
+    group: "stability",
+    label: "Rocks or feels unstable",
+    hint: "it see-saws when I press on one end or one side",
+    where: false,
   },
   {
     value: "cuticle_mismatch",
     group: "cuticle",
     label: "Cuticle shape doesn't match",
     hint: "the base is more rounded or more square than my cuticle line, leaving gaps or overlapping the skin",
+    where: false,
   },
   {
     value: "tapers_too_early",
     group: "shape",
     label: "Tapers too soon",
     hint: "the tip gets narrower before my nail does, so my nail shows near the free edge",
+    where: false,
   },
-  { value: "other", group: "other", label: "Other", hint: "" },
+  { value: "other", group: "other", label: "Other", hint: "", where: false },
 ] as const;
+
+/** Reasons that carry a "Where along the nail?" follow-up. */
+export const REASONS_WITH_WHERE: string[] = FIT_FAILURE_REASONS.filter((r) => r.where).map(
+  (r) => r.value,
+);
+
+/**
+ * "Where along the nail?" for one reason on one tip (choose all that apply).
+ * Values match the first three DIFFERENCE_WHERE values on purpose, so the
+ * per-tip and the between-tips answers can be read on one scale.
+ */
+export const ISSUE_WHERE = [
+  { value: "cuticle", label: "Near the cuticle" },
+  { value: "middle", label: "Middle" },
+  { value: "tip", label: "Near the free edge" },
+] as const;
+
+export function issueWhereLabel(value: string): string {
+  return ISSUE_WHERE.find((w) => w.value === value)?.label ?? value;
+}
+
+/**
+ * Cohort 3 (Dec 16 2026): asked for every tip rated "Fits well" or "Close".
+ * Separates a tip that is right straight out of the box from one the wearer
+ * could only make work by filing or adjusting it.
+ */
+export const WEAR_AS_IS_QUESTION =
+  "Would you wear this tip exactly as it is, without filing, reshaping it or forcing the sides down?";
+
+export const WEAR_AS_IS = [
+  { value: "as_is", label: "Yes, exactly as it is" },
+  { value: "with_adjusting", label: "Only after filing or adjusting it" },
+] as const;
+
+export type WearAsIs = (typeof WEAR_AS_IS)[number]["value"];
+
+export function wearAsIsLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return WEAR_AS_IS.find((w) => w.value === value)?.label ?? value;
+}
 
 export type FitFailureReason = (typeof FIT_FAILURE_REASONS)[number]["value"];
 
@@ -225,6 +306,9 @@ export const LEGACY_REASON_LABEL: Record<string, string> = {
   too_tight: "Too narrow (recorded as “too tight”)",
   too_curved: "Apex too high (recorded as “too curved”)",
   lifted_at_sidewall: "Lifted at sidewall (retired)",
+  // Asked until Dec 16 2026; labels kept as they were shown to the wearer.
+  pinches_sides: "C-curve: Too curved (asked until Dec 2026)",
+  apex_too_flat: "Apex: Too flat (asked until Dec 2026)",
 };
 
 export function reasonLabel(value: string): string {
@@ -239,14 +323,37 @@ export function reasonLabel(value: string): string {
  * Only HANDSY's own offered options are candidates. A known-good size is
  * corrective ground truth and is deliberately NOT in this union.
  */
-export type CandidateRef = "option_1" | "option_2";
+export type CandidateRef = "option_1" | "option_2" | "option_3" | "option_4";
 
-export const CANDIDATE_REFS: CandidateRef[] = ["option_1", "option_2"];
+export const CANDIDATE_REFS: CandidateRef[] = ["option_1", "option_2", "option_3", "option_4"];
 
 export const CANDIDATE_LABEL: Record<CandidateRef, string> = {
   option_1: "Option 1",
   option_2: "Option 2",
+  option_3: "Option 3",
+  option_4: "Option 4",
 };
+
+/**
+ * What the wearer sees (Cohort 3+): neutral letters, so nothing hints at
+ * which tip is HANDSY's first choice. Founder views keep CANDIDATE_LABEL.
+ */
+export const PARTICIPANT_TIP_LABEL: Record<CandidateRef, string> = {
+  option_1: "Tip A",
+  option_2: "Tip B",
+  option_3: "Tip C",
+  option_4: "Tip D",
+};
+
+/** "Where do you notice a difference?" (choose all that apply). */
+export const DIFFERENCE_WHERE: { value: string; label: string }[] = [
+  { value: "cuticle", label: "Near the cuticle" },
+  { value: "middle", label: "Middle of the nail" },
+  { value: "tip", label: "Near the free edge (tip)" },
+  { value: "sides", label: "Along the sides" },
+  { value: "lift", label: "Lifts or gaps front to back" },
+  { value: "none", label: "No real difference" },
+];
 
 export type CandidateEvaluation = {
   /** Which offered option this verdict belongs to. Never inferred. */
@@ -265,6 +372,24 @@ export type CandidateEvaluation = {
   fitLevel?: FitLevel;
   /** Empty when it fitted well. Multi-select for "close" and "did not fit". */
   failureReasons: string[];
+  /**
+   * Cohort 3 (Dec 16 2026+): would she wear it exactly as it is, or only
+   * after filing or adjusting it? Asked for "fits" and "close" only.
+   * Absent on older records and when not answered.
+   */
+  wearAsIs?: WearAsIs;
+  /**
+   * Cohort 3 (Dec 16 2026+): optional observations on a tip rated "fits"
+   * (same vocabulary as failureReasons). Kept apart so `failureReasons`
+   * stays empty for a tip that fitted well, as every existing reader expects.
+   */
+  observations?: string[];
+  /**
+   * Cohort 3 (Dec 16 2026+): where along the nail each ticked reason or
+   * observation was noticed, e.g. { too_narrow: ["cuticle", "middle"] }.
+   * Only reasons in REASONS_WITH_WHERE appear here.
+   */
+  reasonWhere?: Record<string, string[]>;
 };
 
 export type FingerFeedback = {
@@ -283,6 +408,15 @@ export type FingerFeedback = {
   usualSizes: string[];
   notes: string | null;
   photoKey: string | null;
+  /** Cohort 3+: tips the wearer marked "I don't have this size". */
+  notOwned?: CandidateRef[];
+  /** Cohort 3+: which tip fits better: a CandidateRef, "same" or "neither". */
+  preference?: string | null;
+  /** Cohort 3+: where the wearer noticed a difference between the tips. */
+  differenceWhere?: string[];
+  differenceNote?: string | null;
+  /** Cohort 3+: the wearer said she has no usual size for this finger. */
+  noUsualSize?: boolean;
 };
 
 /** Natural/Sculpted × size ladder, for the usual-size dropdowns. */
@@ -324,6 +458,18 @@ export function isStyleNotTried(items: unknown): boolean {
  *      with the retired reason code preserved verbatim so nothing is
  *      invented and nothing is lost.
  */
+/** Stored `reasonWhere`, kept only where it is a map of string lists. */
+function readReasonWhere(raw: unknown): { reasonWhere: Record<string, string[]> } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Record<string, string[]> = {};
+  for (const [reason, places] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(places)) continue;
+    const kept = places.filter((v): v is string => typeof v === "string");
+    if (kept.length > 0) out[reason] = kept;
+  }
+  return Object.keys(out).length > 0 ? { reasonWhere: out } : null;
+}
+
 export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -331,9 +477,16 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
   if (Array.isArray(r.evaluations)) {
     // Typed loosely on purpose: `candidate` is whatever was stored, which
     // for the short-lived intermediate shape could be "known_size".
-    const all = (r.evaluations as Array<{ candidate: string; label?: string; fits?: boolean; fitLevel?: string; failureReasons?: string[] }>).filter(
-      (e) => e && typeof e.candidate === "string",
-    );
+    const all = (r.evaluations as Array<{
+      candidate: string;
+      label?: string;
+      fits?: boolean;
+      fitLevel?: string;
+      failureReasons?: string[];
+      wearAsIs?: string;
+      observations?: unknown;
+      reasonWhere?: unknown;
+    }>).filter((e) => e && typeof e.candidate === "string");
 
     // Shape (2): a known size recorded as a candidate is corrective ground
     // truth, so surface it as such rather than as a failed option.
@@ -348,6 +501,11 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
           ? { fitLevel: e.fitLevel as FitLevel }
           : {}),
         failureReasons: Array.isArray(e.failureReasons) ? e.failureReasons : [],
+        ...(WEAR_AS_IS.some((w) => w.value === e.wearAsIs) ? { wearAsIs: e.wearAsIs as WearAsIs } : {}),
+        ...(Array.isArray(e.observations) && e.observations.length > 0
+          ? { observations: (e.observations as unknown[]).filter((v): v is string => typeof v === "string") }
+          : {}),
+        ...(readReasonWhere(e.reasonWhere) ?? {}),
       }));
 
     return {
@@ -362,6 +520,16 @@ export function normalizeFingerFeedback(raw: unknown): FingerFeedback | null {
         : [],
       notes: typeof r.notes === "string" ? r.notes : null,
       photoKey: typeof r.photoKey === "string" ? r.photoKey : null,
+      notOwned: Array.isArray(r.notOwned)
+        ? (r.notOwned as unknown[]).filter((v): v is CandidateRef =>
+            CANDIDATE_REFS.includes(v as CandidateRef),
+          )
+        : [],
+      preference: typeof r.preference === "string" ? r.preference : null,
+      differenceWhere: Array.isArray(r.differenceWhere)
+        ? (r.differenceWhere as unknown[]).filter((v): v is string => typeof v === "string")
+        : [],
+      differenceNote: typeof r.differenceNote === "string" ? r.differenceNote : null,
     };
   }
 

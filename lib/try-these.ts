@@ -46,11 +46,22 @@ export function buildTryTheseFinger(
   /** Optional close-call second size (lib/close-call-alternates.ts). Shown as
    * Option 2 only beside a single locked size; never replaces it. */
   alternate?: string,
+  /** Optional Cohort 3 tip set (lib/cohort3-tip-sets.ts): replaces the
+   * options shown for this finger, in order. */
+  tipSet?: string[],
 ): TryTheseFinger {
   const label = fingerLabel(hf);
 
   if (!raw || (raw as any).excluded) {
     return { handFinger: hf, label, status: { kind: "excluded" } };
+  }
+
+  if (tipSet) {
+    // A Cohort 3 tip set decides this finger outright. An empty set means the
+    // finger is not on the form this round (it waits for the second capture).
+    return tipSet.length > 0
+      ? { handFinger: hf, label, status: { kind: "options", options: [...tipSet] } }
+      : { handFinger: hf, label, status: { kind: "excluded" } };
   }
 
   const r = raw as EngineFingerResult;
@@ -101,9 +112,12 @@ export function buildTryTheseSheet(
   participantLabel: string,
   shape: "Almond" | "Coffin" | "Stiletto",
   results: Record<string, RawFingerResult>,
-  alternates: Record<string, string> = {}
+  alternates: Record<string, string> = {},
+  tipSets: Record<string, string[]> = {}
 ): TryTheseSheet {
-  const fingers = HAND_FINGERS.map((hf) => buildTryTheseFinger(hf, results[hf], alternates[hf]));
+  const fingers = HAND_FINGERS.map((hf) =>
+    buildTryTheseFinger(hf, results[hf], alternates[hf], tipSets[hf]),
+  );
   const left = fingers.filter((f) => f.handFinger.startsWith("LEFT_"));
   const right = fingers.filter((f) => f.handFinger.startsWith("RIGHT_"));
 
@@ -139,8 +153,8 @@ export const FIT_INSTRUCTIONS: { heading: string; body: string }[] = [
     body: "Rest the size on the nail without glue. It should meet both sidewalls without pressing into the skin and without leaving a visible gap on either side.",
   },
   {
-    heading: "Where a finger lists two options",
-    body: "Try both on that same finger, one after the other, and rate each one. It's fine if both fit — that tells us both sizes work for you.",
+    heading: "Where a finger lists more than one tip",
+    body: "Try each one on the same finger, one after the other, and rate each. It's fine if more than one fits: that tells us both sizes work for you.",
   },
   {
     heading: "If nothing on the list fits",
